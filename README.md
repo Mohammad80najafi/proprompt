@@ -1,36 +1,135 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# هوش مصنوعی هاب
 
-## Getting Started
+شبکه هوش مصنوعی متن‌باز جهان - پلتفرم اشتراک‌گذاری پرامپت‌ها و مهارت‌های هوش مصنوعی
 
-First, run the development server:
+## ویژگی‌ها
 
+- ایجاد و اشتراک‌گذاری پرامپت‌ها
+- سیستم نسخه‌سازی پیشرفته
+- فورک و بهبود پرامپت‌ها
+- تحلیل و بهبود با هوش مصنوعی
+- سیستم امتیازدهی و نظرات
+- دنبال کردن کاربران
+- پیام‌رسانی real-time
+- رابط کاربری RTL فارسی
+
+## تکنولوژی‌ها
+
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Shadcn UI
+- Framer Motion
+- MongoDB + Mongoose
+- Socket.io
+- OpenRouter API
+
+## نصب و راه‌اندازی
+
+### پیش‌نیازها
+
+- Node.js 18+
+- MongoDB Community Edition
+
+### مراحل نصب
+
+1. کلون کردن پروژه:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repository-url>
+cd proprompt
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. نصب وابستگی‌ها:
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. تنظیم متغیرهای محیطی:
+```bash
+cp .env.example .env.local
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. ویرایش فایل `.env.local`:
+```env
+MONGODB_URI=mongodb://localhost:27017/ai_intelligence_hub
+JWT_SECRET=your-secret-key
+JWT_EXPIRES_IN=7d
+OPENROUTER_API_KEY=your-openrouter-key
+```
 
-## Learn More
+5. اجرای پروژه:
+```bash
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+6. باز کردن مرورگر:
+```
+http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## ساختار پروژه
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+/app
+  /(auth)          # صفحات احراز هویت
+  /(main)          # صفحات اصلی
+  /api             # API routes
 
-## Deploy on Vercel
+/components
+  /ui              # کامپوننت‌های Shadcn
+  /layout          # کامپوننت‌های لایوت
+  /prompts         # کامپوننت‌های پرامپت
+  /skills          # کامپوننت‌های مهارت
+  /chat            # کامپوننت‌های چت
+  /profile         # کامپوننت‌های پروفایل
+  /common          # کامپوننت‌های مشترک
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+/lib               # کتابخانه‌ها (MongoDB, JWT, AI)
+/models            # مدل‌های Mongoose
+/actions           # Server Actions
+/hooks             # Custom Hooks
+/types             # TypeScript Types
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API Endpoints
+
+### احراز هویت
+- `POST /api/auth/register` - ثبت نام
+- `POST /api/auth/login` - ورود
+- `POST /api/auth/logout` - خروج
+- `GET /api/auth/me` - دریافت کاربر جاری
+
+### پرامپت‌ها
+- `GET /api/prompts` - لیست پرامپت‌ها
+- `POST /api/prompts` - ایجاد پرامپت
+- `GET /api/prompts/[id]` - جزئیات پرامپت
+- `PUT /api/prompts/[id]` - ویرایش پرامپت
+- `DELETE /api/prompts/[id]` - حذف پرامپت
+
+### مهارت‌ها
+- `GET /api/skills` - لیست مهارت‌ها
+- `POST /api/skills` - ایجاد مهارت
+- `GET /api/skills/[id]` - جزئیات مهارت
+- `PUT /api/skills/[id]` - ویرایش مهارت
+- `DELETE /api/skills/[id]` - حذف مهارت
+
+### اجتماعی
+- `POST /api/social/like` - لایک/آنلایک
+- `POST /api/social/save` - ذخیره/حذف ذخیره
+- `POST /api/social/follow` - دنبال کردن/لغو دنبال کردن
+- `GET /api/social/comment` - دریافت نظرات
+- `POST /api/social/comment` - افزودن نظر
+
+### چت
+- `GET /api/chat` - لیست مکالمات
+- `POST /api/chat` - ارسال پیام
+- `GET /api/chat/[userId]` - دریافت پیام‌ها
+
+### هوش مصنوعی
+- `POST /api/ai/analyze` - تحلیل پرامپت
+- `POST /api/ai/enhance` - بهبود پرامپت
+
+## لایسنس
+
+MIT License
