@@ -132,7 +132,7 @@ export default function SavedPage() {
                       </span>
                       <span className="flex items-center gap-1">
                         <Heart className="w-3 h-3" />
-                        {prompt.likes.length}
+                        {prompt.likesCount}
                       </span>
                       <span className="flex items-center gap-1">
                         <GitFork className="w-3 h-3" />

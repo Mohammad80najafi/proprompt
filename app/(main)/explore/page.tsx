@@ -212,7 +212,7 @@ export default function ExplorePage() {
                     category={prompt.category}
                     creator={prompt.creatorId}
                     rating={prompt.rating}
-                    likes={prompt.likes.length}
+                    likes={prompt.likesCount}
                     forks={prompt.forkCount}
                     index={index}
                   />
@@ -236,7 +236,7 @@ export default function ExplorePage() {
                     category={prompt.category}
                     creator={prompt.creatorId}
                     rating={prompt.rating}
-                    likes={prompt.likes.length}
+                    likes={prompt.likesCount}
                     forks={prompt.forkCount}
                     index={index}
                     layout="list"

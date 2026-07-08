@@ -9,7 +9,6 @@ import {
   X,
   Home,
   Compass,
-  TrendingUp,
   Bookmark,
   Users,
   MessageSquare,
@@ -24,7 +23,6 @@ import { useAuth } from '@/contexts/AuthContext';
 const navItems = [
   { href: '/', label: 'خانه', icon: Home },
   { href: '/explore', label: 'کاوش', icon: Compass },
-  { href: '/trending', label: 'پرطرفدار', icon: TrendingUp },
   { href: '/saved', label: 'ذخیره شده', icon: Bookmark, protected: true },
   { href: '/following', label: 'دنبال شده‌ها', icon: Users, protected: true },
   { href: '/messages', label: 'پیام‌ها', icon: MessageSquare, protected: true },

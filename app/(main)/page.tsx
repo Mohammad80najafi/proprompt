@@ -440,7 +440,7 @@ function LandingPage({ features, categories, platformStats, trendingPrompts, loa
                 category={prompt.category}
                 creator={prompt.creatorId}
                 rating={prompt.rating}
-                likes={prompt.likes.length}
+                likes={prompt.likesCount}
                 forks={prompt.forkCount}
                 index={index}
               />
@@ -646,7 +646,7 @@ function Dashboard({ user, trendingPrompts, newestPrompts, loading }: DashboardP
                     category={prompt.category}
                     creator={prompt.creatorId}
                     rating={prompt.rating}
-                    likes={prompt.likes.length}
+                    likes={prompt.likesCount}
                     forks={prompt.forkCount}
                     index={index}
                   />
@@ -686,7 +686,7 @@ function Dashboard({ user, trendingPrompts, newestPrompts, loading }: DashboardP
                     category={prompt.category}
                     creator={prompt.creatorId}
                     rating={prompt.rating}
-                    likes={prompt.likes.length}
+                    likes={prompt.likesCount}
                     forks={prompt.forkCount}
                     index={index}
                   />

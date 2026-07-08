@@ -44,6 +44,7 @@ interface PromptData {
   };
   currentVersion: string;
   likes: string[];
+  likesCount: number;
   saves: string[];
   forkCount: number;
   rating: number;
@@ -124,7 +125,8 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
           const likes = data.liked
             ? [...prev.likes, user.id]
             : prev.likes.filter((id) => id !== user.id);
-          return { ...prev, likes };
+          const likesCount = data.liked ? prev.likesCount + 1 : prev.likesCount - 1;
+          return { ...prev, likes, likesCount };
         });
       }
     } catch (error) {
@@ -339,7 +341,7 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
             </span>
             <span className="flex items-center gap-1">
               <Heart className={`w-4 h-4 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
-              {prompt.likes.length}
+              {prompt.likesCount}
             </span>
             <span className="flex items-center gap-1">
               <GitFork className="w-4 h-4" />

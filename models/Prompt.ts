@@ -51,6 +51,10 @@ const PromptSchema = new Schema<PromptDocument>(
         ref: 'User',
       },
     ],
+    likesCount: {
+      type: Number,
+      default: 0,
+    },
     saves: [
       {
         type: Schema.Types.ObjectId,

@@ -51,6 +51,10 @@ const SkillSchema = new Schema<SkillDocument>(
         ref: 'User',
       },
     ],
+    likesCount: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,

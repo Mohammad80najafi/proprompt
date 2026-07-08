@@ -64,7 +64,7 @@ interface UserPrompt {
   description: string;
   images?: string[];
   category: string;
-  likes: string[];
+  likesCount: number;
   forkCount: number;
   rating: number;
   createdAt: string;
@@ -385,7 +385,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                         <div className="flex items-center gap-4 text-sm text-gray-500">
                           <span className="flex items-center gap-1">
                             <Heart className="w-3 h-3" />
-                            {prompt.likes.length}
+                            {prompt.likesCount}
                           </span>
                           <span className="flex items-center gap-1">
                             <GitFork className="w-3 h-3" />

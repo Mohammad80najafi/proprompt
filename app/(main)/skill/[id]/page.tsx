@@ -36,6 +36,7 @@ interface SkillData {
   version: number;
   rating: number;
   likes: string[];
+  likesCount: number;
   createdAt: string;
 }
 
@@ -88,7 +89,8 @@ export default function SkillDetailPage({ params }: { params: Promise<{ id: stri
           const likes = data.liked
             ? [...prev.likes, user.id]
             : prev.likes.filter((id) => id !== user.id);
-          return { ...prev, likes };
+          const likesCount = data.liked ? prev.likesCount + 1 : prev.likesCount - 1;
+          return { ...prev, likes, likesCount };
         });
       }
     } catch (error) {
@@ -169,7 +171,7 @@ export default function SkillDetailPage({ params }: { params: Promise<{ id: stri
             </span>
             <span className="flex items-center gap-1">
               <Heart className={`w-4 h-4 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
-              {skill.likes.length}
+              {skill.likesCount}
             </span>
           </div>
         </div>

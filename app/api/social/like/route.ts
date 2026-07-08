@@ -38,10 +38,12 @@ export async function POST(request: Request) {
       if (targetType === 'prompt') {
         await Prompt.findByIdAndUpdate(targetId, {
           $pull: { likes: user.userId },
+          $inc: { likesCount: -1 },
         });
       } else if (targetType === 'skill') {
         await Skill.findByIdAndUpdate(targetId, {
           $pull: { likes: user.userId },
+          $inc: { likesCount: -1 },
         });
       }
 
@@ -56,10 +58,12 @@ export async function POST(request: Request) {
       if (targetType === 'prompt') {
         await Prompt.findByIdAndUpdate(targetId, {
           $addToSet: { likes: user.userId },
+          $inc: { likesCount: 1 },
         });
       } else if (targetType === 'skill') {
         await Skill.findByIdAndUpdate(targetId, {
           $addToSet: { likes: user.userId },
+          $inc: { likesCount: 1 },
         });
       }
 

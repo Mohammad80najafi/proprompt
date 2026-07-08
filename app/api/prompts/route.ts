@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     let sortOptions: Record<string, 1 | -1> = {};
     switch (sort) {
       case 'trending':
-        sortOptions = { likes: -1, forkCount: -1, createdAt: -1 };
+        sortOptions = { likesCount: -1, forkCount: -1, createdAt: -1 };
         break;
       case 'most_forked':
         sortOptions = { forkCount: -1 };
