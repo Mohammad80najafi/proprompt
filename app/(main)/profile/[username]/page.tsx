@@ -330,9 +330,9 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               {currentUser && currentUser.id === profile._id && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white hover:bg-[#1a1a1a]">
+                    <div className="w-10 h-10 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors">
                       <Settings className="w-5 h-5" />
-                    </Button>
+                    </div>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 bg-[#161616] border-[#2a2a2a] p-1.5 shadow-xl shadow-black/40">
                     <div className="px-2 py-1.5 mb-1">
