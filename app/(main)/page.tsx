@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   Sparkles,
   GitFork,
@@ -11,25 +11,24 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Zap,
-  Shield,
   Code,
   Plus,
   TrendingUp,
   Clock,
   Bookmark,
-  ChevronLeft,
-  ChevronRight,
   Rocket,
   Brain,
   Wand2,
   Layers,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Trophy,
+  Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/contexts/AuthContext';
 import PromptCard from '@/components/prompts/PromptCard';
 
@@ -38,53 +37,47 @@ const features = [
     icon: Code,
     title: 'ایجاد پرامپت',
     description: 'پرامپت‌های خود را ایجاد و با جامعه به اشتراک بگذارید',
-    color: 'text-blue-400',
-    bg: 'bg-blue-400/10',
+    color: '#3b82f6',
   },
   {
     icon: GitFork,
     title: 'فورک و بهبود',
     description: 'پرامپت‌های دیگران را فورک کنید و بهترشان کنید',
-    color: 'text-purple-400',
-    bg: 'bg-purple-400/10',
+    color: '#a855f7',
   },
   {
     icon: Star,
     title: 'امتیازدهی',
     description: 'پرامپت‌ها را امتیازدهی کنید و بهترین‌ها را کشف کنید',
-    color: 'text-yellow-400',
-    bg: 'bg-yellow-400/10',
+    color: '#eab308',
   },
   {
     icon: Users,
     title: 'دنبال کردن',
     description: 'خالقان محبوب خود را دنبال کنید',
-    color: 'text-green-400',
-    bg: 'bg-green-400/10',
+    color: '#22c55e',
   },
   {
     icon: Brain,
-    title: 'تحلیل هوش مصنوعی',
-    description: 'پرامپت‌های خود را با AI تحلیل و بهبود دهید',
-    color: 'text-pink-400',
-    bg: 'bg-pink-400/10',
+    title: 'تحلیل AI',
+    description: 'پرامپت‌های خود را با هوش مصنوعی تحلیل و بهبود دهید',
+    color: '#ec4899',
   },
   {
     icon: Layers,
     title: 'نسخه‌سازی',
     description: 'تاریخچه کامل تغییرات هر پرامپت را مشاهده کنید',
-    color: 'text-orange-400',
-    bg: 'bg-orange-400/10',
+    color: '#f97316',
   },
 ];
 
 const categoryMetadata = [
-  { id: 'programming', label: 'برنامه‌نویسی', icon: Code },
-  { id: 'marketing', label: 'بازاریابی', icon: TrendingUp },
-  { id: 'writing', label: 'نوشتن', icon: Wand2 },
-  { id: 'design', label: 'طراحی', icon: Sparkles },
-  { id: 'business', label: 'کسب‌وکار', icon: Rocket },
-  { id: 'ai_agents', label: 'عامل‌های AI', icon: Brain },
+  { id: 'programming', label: 'برنامه‌نویسی', icon: Code, color: '#3b82f6' },
+  { id: 'marketing', label: 'بازاریابی', icon: TrendingUp, color: '#22c55e' },
+  { id: 'writing', label: 'نوشتن', icon: Wand2, color: '#a855f7' },
+  { id: 'design', label: 'طراحی', icon: Sparkles, color: '#ec4899' },
+  { id: 'business', label: 'کسب‌وکار', icon: Rocket, color: '#f97316' },
+  { id: 'ai_agents', label: 'عامل‌های AI', icon: Brain, color: '#eab308' },
 ];
 
 interface Prompt {
@@ -114,6 +107,7 @@ interface CategoryCount {
   id: string;
   label: string;
   icon: typeof Code;
+  color: string;
   count: number;
 }
 
@@ -121,7 +115,9 @@ export default function HomePage() {
   const { user, loading: authLoading } = useAuth();
   const [trendingPrompts, setTrendingPrompts] = useState<Prompt[]>([]);
   const [newestPrompts, setNewestPrompts] = useState<Prompt[]>([]);
-  const [platformStats, setPlatformStats] = useState<PlatformStats | null>(null);
+  const [platformStats, setPlatformStats] = useState<PlatformStats | null>(
+    null
+  );
   const [categoryCounts, setCategoryCounts] = useState<CategoryCount[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -129,8 +125,8 @@ export default function HomePage() {
     const fetchData = async () => {
       try {
         const [trendingRes, newestRes, statsRes] = await Promise.all([
-          fetch('/api/prompts?sort=trending&limit=8'),
-          fetch('/api/prompts?sort=newest&limit=8'),
+          fetch('/api/prompts?sort=trending&limit=12'),
+          fetch('/api/prompts?sort=newest&limit=12'),
           fetch('/api/stats'),
         ]);
         const [trendingData, newestData, statsData] = await Promise.all([
@@ -161,329 +157,542 @@ export default function HomePage() {
   if (authLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-[#6366f1] border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-400">در حال بارگذاری...</p>
+        <div className="flex flex-col items-center gap-3">
+          <div className="relative w-10 h-10">
+            <div className="absolute inset-0 border-2 border-[#6366f1]/20 rounded-full" />
+            <div className="absolute inset-0 border-2 border-[#6366f1] border-t-transparent rounded-full animate-spin" />
+          </div>
         </div>
       </div>
     );
   }
 
   if (user) {
-    return <Dashboard user={user} trendingPrompts={trendingPrompts} newestPrompts={newestPrompts} loading={loading} />;
+    return (
+      <Dashboard
+        user={user}
+        trendingPrompts={trendingPrompts}
+        newestPrompts={newestPrompts}
+        loading={loading}
+      />
+    );
   }
 
-  return <LandingPage features={features} categories={categoryCounts} platformStats={platformStats} trendingPrompts={trendingPrompts} loading={loading} />;
+  return (
+    <LandingPage
+      features={features}
+      categories={categoryCounts}
+      platformStats={platformStats}
+      trendingPrompts={trendingPrompts}
+      newestPrompts={newestPrompts}
+      loading={loading}
+    />
+  );
 }
+
+/* ─── Landing Page ─── */
 
 interface LandingPageProps {
   features: typeof features;
   categories: CategoryCount[];
   platformStats: PlatformStats | null;
   trendingPrompts: Prompt[];
+  newestPrompts: Prompt[];
   loading: boolean;
 }
 
-function LandingPage({ features, categories, platformStats, trendingPrompts, loading }: LandingPageProps) {
+function LandingPage({
+  features,
+  categories,
+  platformStats,
+  trendingPrompts,
+  newestPrompts,
+  loading,
+}: LandingPageProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className="space-y-20">
-      {/* Hero Section - Full Width */}
-      <motion.section
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8 }}
-        className="relative -mx-6 -mt-6 px-6 pt-20 pb-24 overflow-hidden"
-      >
-        {/* Background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#6366f1]/5 via-transparent to-transparent" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#6366f1]/10 rounded-full blur-[120px]" />
-        
-        <div className="relative text-center">
+    <div className="relative">
+      {/* ── Hero ── */}
+      <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden -mx-4 sm:mx-0 px-4 sm:px-0">
+        {/* Animated gradient orbs */}
+        <div className="absolute inset-0 overflow-hidden">
           <motion.div
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5, type: 'spring' }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#6366f1]/10 border border-[#6366f1]/20 mb-8"
+            animate={{
+              x: [0, 30, -20, 0],
+              y: [0, -40, 20, 0],
+            }}
+            transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+            className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#6366f1]/8 rounded-full blur-[120px]"
+          />
+          <motion.div
+            animate={{
+              x: [0, -30, 20, 0],
+              y: [0, 30, -40, 0],
+            }}
+            transition={{ duration: 25, repeat: Infinity, ease: 'linear' }}
+            className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-[#a855f7]/6 rounded-full blur-[100px]"
+          />
+          <motion.div
+            animate={{
+              x: [0, 20, -30, 0],
+              y: [0, -20, 30, 0],
+            }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-[#ec4899]/4 rounded-full blur-[80px]"
+          />
+        </div>
+
+        {/* Grid pattern overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+
+        <div className="relative z-10 text-center max-w-4xl mx-auto">
+          {/* Badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm mb-8"
           >
-            <Sparkles className="w-4 h-4 text-[#6366f1]" />
-            <span className="text-sm text-[#6366f1]">نسخه ۱.۰ منتشر شد</span>
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+            </span>
+            <span className="text-xs text-gray-300">
+              بیش از {platformStats?.totalPrompts?.toLocaleString('fa-IR') || '۰'} پرامپت منتشر شده
+            </span>
           </motion.div>
 
+          {/* Title */}
           <motion.h1
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
+            className="text-4xl sm:text-6xl md:text-7xl font-black text-white mb-6 leading-[1.1]"
           >
-            هوش مصنوعی خود را
+            پرامپت‌هایتان را
             <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-l from-[#6366f1] to-[#a855f7]">
-              به اشتراک بگذارید
+            <span className="relative inline-block">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#ec4899]">
+                به سطح بعدی
+              </span>
+              <motion.span
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, delay: 0.8 }}
+                className="absolute -bottom-1 left-0 right-0 h-[3px] bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#ec4899] origin-left rounded-full"
+              />
             </span>
+            <br />
+            ببرید
           </motion.h1>
 
+          {/* Subtitle */}
           <motion.p
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-10"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="text-base sm:text-lg text-gray-400 max-w-xl mx-auto mb-10 leading-relaxed"
           >
-            پلتفرم متن‌باز برای ایجاد، بهبود و اشتراک‌گذاری پرامپت‌ها و مهارت‌های هوش مصنوعی
+            جامعه متن‌باز هوش مصنوعی؛ ایجاد کنید، فورک کنید، بهبود دهید و
+            با هزاران خالق به اشتراک بگذارید
           </motion.p>
 
+          {/* CTA */}
           <motion.div
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-3"
           >
             <Link href="/explore">
-              <Button size="lg" className="bg-[#6366f1] hover:bg-[#5558e6] text-white px-8 h-12 text-base">
+              <Button
+                size="lg"
+                className="bg-gradient-to-l from-[#6366f1] to-[#8b5cf6] hover:from-[#5558e6] hover:to-[#7c3aed] text-white px-8 h-12 text-sm font-medium rounded-xl shadow-lg shadow-[#6366f1]/20"
+              >
                 شروع کاوش
-                <ArrowLeft className="w-5 h-5 mr-2" />
+                <ArrowLeft className="w-4 h-4 mr-2" />
               </Button>
             </Link>
             <Link href="/register">
-              <Button size="lg" variant="outline" className="border-[#333333] text-white hover:bg-[#1a1a1a] px-8 h-12 text-base">
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/10 text-white hover:bg-white/5 px-8 h-12 text-sm font-medium rounded-xl"
+              >
                 ساخت حساب رایگان
               </Button>
             </Link>
           </motion.div>
 
-          {/* Floating cards preview */}
+          {/* Floating preview cards */}
           <motion.div
-            initial={{ y: 50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-            className="mt-16 relative max-w-4xl mx-auto"
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.6 }}
+            className="mt-16 relative max-w-3xl mx-auto"
           >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent z-10" />
-            <div className="grid grid-cols-3 gap-4 opacity-60">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="bg-[#111111] border border-[#1a1a1a] rounded-xl p-4">
-                  <div className="h-3 bg-[#1a1a1a] rounded w-1/3 mb-3" />
-                  <div className="h-4 bg-[#1a1a1a] rounded w-2/3 mb-2" />
-                  <div className="h-3 bg-[#1a1a1a] rounded w-full" />
-                </div>
+            <div className="absolute -inset-4 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent z-10" />
+            <div className="relative grid grid-cols-3 gap-3">
+              {[
+                { w: 'col-span-2', h: 'h-28 sm:h-36' },
+                { w: 'col-span-1', h: 'h-28 sm:h-36' },
+                { w: 'col-span-1', h: 'h-20 sm:h-24' },
+                { w: 'col-span-2', h: 'h-20 sm:h-24' },
+              ].map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.8 + i * 0.1 }}
+                  className={`${item.w} ${item.h} bg-[#111111]/80 backdrop-blur border border-white/5 rounded-xl overflow-hidden`}
+                >
+                  <div className="w-full h-full bg-gradient-to-br from-white/[0.02] to-transparent p-3">
+                    <div className="h-2 bg-white/5 rounded w-1/3 mb-2" />
+                    <div className="h-3 bg-white/5 rounded w-2/3 mb-1.5" />
+                    <div className="h-2 bg-white/5 rounded w-1/2" />
+                  </div>
+                </motion.div>
               ))}
             </div>
           </motion.div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* Stats Bar */}
-      <motion.section
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.6 }}
-      >
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      {/* ── Stats strip ── */}
+      <section className="py-10 border-y border-white/5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
           {[
-            { value: platformStats?.totalPrompts || 0, label: 'پرامپت', icon: Sparkles },
-            { value: platformStats?.totalSkills || 0, label: 'مهارت', icon: Zap },
-            { value: platformStats?.totalUsers || 0, label: 'کاربر فعال', icon: Users },
-            { value: platformStats?.totalLikes || 0, label: 'لایک', icon: Star },
+            {
+              value: platformStats?.totalPrompts || 0,
+              label: 'پرامپت',
+              icon: Sparkles,
+              color: '#6366f1',
+            },
+            {
+              value: platformStats?.totalSkills || 0,
+              label: 'مهارت',
+              icon: Zap,
+              color: '#a855f7',
+            },
+            {
+              value: platformStats?.totalUsers || 0,
+              label: 'کاربر فعال',
+              icon: Users,
+              color: '#22c55e',
+            },
+            {
+              value: platformStats?.totalLikes || 0,
+              label: 'لایک',
+              icon: Star,
+              color: '#eab308',
+            },
           ].map((stat, i) => (
             <motion.div
               key={stat.label}
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.4, delay: 0.7 + i * 0.1 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
               className="text-center"
             >
-              <p className="text-3xl md:text-4xl font-bold text-white mb-1">{stat.value.toLocaleString('fa-IR')}</p>
-              <p className="text-sm text-gray-400">{stat.label}</p>
+              <div
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg mb-2"
+                style={{ backgroundColor: `${stat.color}15` }}
+              >
+                <stat.icon className="w-4 h-4" style={{ color: stat.color }} />
+              </div>
+              <p className="text-2xl sm:text-3xl font-black text-white">
+                {stat.value.toLocaleString('fa-IR')}
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">{stat.label}</p>
             </motion.div>
           ))}
         </div>
-      </motion.section>
+      </section>
 
-      {/* Features Grid */}
-      <motion.section
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="text-center mb-12">
-          <Badge variant="outline" className="border-[#6366f1]/30 text-[#6366f1] mb-4">
-            امکانات
-          </Badge>
-          <h2 className="text-3xl font-bold text-white mb-4">
-            همه چیز برای هوش مصنوعی شما
-          </h2>
-          <p className="text-gray-400 max-w-xl mx-auto">
-            ابزارهای قدرتمند برای ایجاد، مدیریت و اشتراک‌گذاری پرامپت‌ها
-          </p>
+      {/* ── Categories ── */}
+      <section className="py-14">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-white mb-1">
+              دسته‌بندی‌ها
+            </h2>
+            <p className="text-xs text-gray-500">
+              در هر حوزه‌ای پرامپت پیدا کنید
+            </p>
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-5">
-          {features.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <motion.div
-                key={feature.title}
-                initial={{ y: 30, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <Card className="bg-[#111111] border-[#1a1a1a] h-full hover:border-[#333333] transition-all group">
-                  <CardContent className="p-6">
-                    <div className={`w-12 h-12 rounded-xl ${feature.bg} flex items-center justify-center mb-4`}>
-                      <Icon className={`w-6 h-6 ${feature.color}`} />
-                    </div>
-                    <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#6366f1] transition-colors">
-                      {feature.title}
-                    </h3>
-                    <p className="text-sm text-gray-400 leading-relaxed">{feature.description}</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.section>
-
-      {/* Categories */}
-      <motion.section
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="text-center mb-12">
-          <Badge variant="outline" className="border-purple-500/30 text-purple-400 mb-4">
-            دسته‌بندی‌ها
-          </Badge>
-          <h2 className="text-3xl font-bold text-white mb-4">
-            در هر حوزه‌ای پیدا کنید
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
           {categories.map((cat, index) => {
             const Icon = cat.icon;
             return (
               <motion.div
                 key={cat.id}
-                initial={{ scale: 0.9, opacity: 0 }}
-                whileInView={{ scale: 1, opacity: 1 }}
+                initial={{ opacity: 0, scale: 0.9 }}
+                whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
+                transition={{ delay: index * 0.05 }}
               >
                 <Link href={`/explore?category=${cat.id}`}>
-                  <Card className="bg-[#111111] border-[#1a1a1a] hover:border-[#6366f1]/50 transition-all cursor-pointer group text-center">
-                    <CardContent className="p-5">
-                      <Icon className="w-8 h-8 mx-auto mb-3 text-gray-400 group-hover:text-[#6366f1] transition-colors" />
-                      <p className="text-sm font-medium text-white mb-1">{cat.label}</p>
-                      <p className="text-xs text-gray-500">{cat.count} پرامپت</p>
-                    </CardContent>
-                  </Card>
+                  <div className="group relative bg-[#111111] border border-white/5 rounded-xl p-4 text-center hover:border-white/10 transition-all cursor-pointer overflow-hidden">
+                    <div
+                      className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                      style={{
+                        background: `radial-gradient(circle at center, ${cat.color}08, transparent 70%)`,
+                      }}
+                    />
+                    <div className="relative">
+                      <Icon
+                        className="w-6 h-6 mx-auto mb-2 transition-colors"
+                        style={{ color: `${cat.color}80` }}
+                      />
+                      <p className="text-xs font-medium text-white mb-0.5">
+                        {cat.label}
+                      </p>
+                      <p className="text-[10px] text-gray-600">
+                        {cat.count.toLocaleString('fa-IR')}
+                      </p>
+                    </div>
+                  </div>
                 </Link>
               </motion.div>
             );
           })}
         </div>
-      </motion.section>
+      </section>
 
-      {/* Trending Prompts */}
-      <motion.section
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <Badge variant="outline" className="border-orange-500/30 text-orange-400 mb-3">
-              <TrendingUp className="w-3 h-3 ml-1" />
-              پرطرفدار
-            </Badge>
-            <h2 className="text-2xl font-bold text-white">محبوب‌ترین پرامپت‌ها</h2>
+      {/* ── Features ── */}
+      <section className="py-14">
+        <div className="text-center mb-10">
+          <h2 className="text-lg sm:text-xl font-bold text-white mb-1">
+            چرا ProPrompt؟
+          </h2>
+          <p className="text-xs text-gray-500">
+            ابزارهایی که برای حرفه‌ای شدن نیاز دارید
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {features.map((feature, index) => {
+            const Icon = feature.icon;
+            return (
+              <motion.div
+                key={feature.title}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.06 }}
+              >
+                <div className="group bg-[#111111] border border-white/5 rounded-xl p-5 hover:border-white/10 transition-all h-full">
+                  <div
+                    className="w-10 h-10 rounded-lg flex items-center justify-center mb-3"
+                    style={{ backgroundColor: `${feature.color}12` }}
+                  >
+                    <Icon className="w-5 h-5" style={{ color: feature.color }} />
+                  </div>
+                  <h3 className="text-sm font-bold text-white mb-1.5 group-hover:text-[#6366f1] transition-colors">
+                    {feature.title}
+                  </h3>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    {feature.description}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── Trending ── */}
+      <section className="py-14">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
+              <Flame className="w-4 h-4 text-orange-400" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-white">پرطرفدار</h2>
+              <p className="text-[10px] text-gray-500">محبوب‌ترین این هفته</p>
+            </div>
           </div>
-          <Link href="/explore?sort=trending">
-            <Button variant="ghost" className="text-gray-400 hover:text-white">
-              مشاهده همه
-              <ArrowLeft className="w-4 h-4 mr-1" />
-            </Button>
+          <Link
+            href="/explore?sort=trending"
+            className="flex items-center gap-1 text-xs text-gray-500 hover:text-white transition-colors"
+          >
+            مشاهده همه
+            <ChevronLeft className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {loading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="bg-[#111111] border border-[#1a1a1a] rounded-xl p-5 animate-pulse">
-                <div className="h-3 bg-[#1a1a1a] rounded w-1/4 mb-4" />
-                <div className="h-5 bg-[#1a1a1a] rounded w-3/4 mb-3" />
-                <div className="h-3 bg-[#1a1a1a] rounded w-full mb-4" />
-                <div className="h-3 bg-[#1a1a1a] rounded w-1/2" />
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="bg-[#111111] border border-white/5 rounded-xl overflow-hidden animate-pulse"
+              >
+                <div className="h-32 bg-white/[0.03]" />
+                <div className="p-3.5">
+                  <div className="h-3 bg-white/5 rounded w-1/3 mb-2" />
+                  <div className="h-4 bg-white/5 rounded w-2/3 mb-1.5" />
+                  <div className="h-2.5 bg-white/5 rounded w-full" />
+                </div>
               </div>
             ))}
           </div>
         ) : trendingPrompts.length === 0 ? (
-          <Card className="bg-[#111111] border-[#1a1a1a]">
-            <CardContent className="p-12 text-center">
-              <TrendingUp className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-              <p className="text-gray-400">هنوز پرامپتی وجود ندارد</p>
-            </CardContent>
-          </Card>
+          <div className="bg-[#111111] border border-white/5 rounded-xl p-12 text-center">
+            <Flame className="w-10 h-10 mx-auto mb-3 text-gray-600" />
+            <p className="text-gray-400 text-sm">هنوز پرامپتی وجود ندارد</p>
+          </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {trendingPrompts.slice(0, 4).map((prompt, index) => (
-              <PromptCard
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {trendingPrompts.slice(0, 6).map((prompt, index) => (
+              <motion.div
                 key={prompt._id}
-                id={prompt._id}
-                title={prompt.title}
-                description={prompt.description}
-                images={prompt.images}
-                category={prompt.category}
-                creator={prompt.creatorId}
-                rating={prompt.rating}
-                likes={prompt.likesCount}
-                forks={prompt.forkCount}
-                index={index}
-              />
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.05 }}
+              >
+                <PromptCard
+                  id={prompt._id}
+                  title={prompt.title}
+                  description={prompt.description}
+                  images={prompt.images}
+                  category={prompt.category}
+                  creator={prompt.creatorId}
+                  rating={prompt.rating}
+                  likes={prompt.likes.length}
+                  forks={prompt.forkCount}
+                  index={index}
+                />
+              </motion.div>
             ))}
           </div>
         )}
-      </motion.section>
+      </section>
 
-      {/* CTA Section */}
-      <motion.section
-        initial={{ opacity: 0, scale: 0.95 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-        className="relative"
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#6366f1]/10 via-[#a855f7]/10 to-[#6366f1]/10 rounded-3xl" />
-        <div className="relative bg-[#111111]/80 backdrop-blur border border-[#1a1a1a] rounded-3xl p-12 text-center">
-          <Rocket className="w-12 h-12 mx-auto mb-6 text-[#6366f1]" />
-          <h2 className="text-3xl font-bold text-white mb-4">
-            آماده‌اید شروع کنید؟
-          </h2>
-          <p className="text-gray-400 mb-8 max-w-lg mx-auto">
-            همین الان به هزاران کاربر در سراسر جهان بپیوندید و پرامپت‌های خود را به اشتراک بگذارید
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/register">
-              <Button size="lg" className="bg-[#6366f1] hover:bg-[#5558e6] text-white px-8">
-                شروع رایگان
-                <ArrowLeft className="w-5 h-5 mr-2" />
-              </Button>
-            </Link>
-            <Link href="/explore">
-              <Button size="lg" variant="ghost" className="text-gray-400 hover:text-white">
-                کاوش بدون ثبت‌نام
-              </Button>
-            </Link>
+      {/* ── Newest ── */}
+      <section className="py-14">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+              <Clock className="w-4 h-4 text-blue-400" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-white">جدیدترین</h2>
+              <p className="text-[10px] text-gray-500">تازه‌های جامعه</p>
+            </div>
+          </div>
+          <Link
+            href="/explore?sort=newest"
+            className="flex items-center gap-1 text-xs text-gray-500 hover:text-white transition-colors"
+          >
+            مشاهده همه
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="bg-[#111111] border border-white/5 rounded-xl overflow-hidden animate-pulse"
+              >
+                <div className="h-32 bg-white/[0.03]" />
+                <div className="p-3.5">
+                  <div className="h-3 bg-white/5 rounded w-1/3 mb-2" />
+                  <div className="h-4 bg-white/5 rounded w-2/3 mb-1.5" />
+                  <div className="h-2.5 bg-white/5 rounded w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : newestPrompts.length === 0 ? (
+          <div className="bg-[#111111] border border-white/5 rounded-xl p-12 text-center">
+            <Clock className="w-10 h-10 mx-auto mb-3 text-gray-600" />
+            <p className="text-gray-400 text-sm">هنوز پرامپتی ایجاد نشده</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {newestPrompts.slice(0, 6).map((prompt, index) => (
+              <motion.div
+                key={prompt._id}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.05 }}
+              >
+                <PromptCard
+                  id={prompt._id}
+                  title={prompt.title}
+                  description={prompt.description}
+                  images={prompt.images}
+                  category={prompt.category}
+                  creator={prompt.creatorId}
+                  rating={prompt.rating}
+                  likes={prompt.likes.length}
+                  forks={prompt.forkCount}
+                  index={index}
+                />
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── CTA ── */}
+      <section className="py-16">
+        <div className="relative bg-[#111111] border border-white/5 rounded-2xl overflow-hidden">
+          <div className="absolute inset-0">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-[#6366f1]/5 rounded-full blur-[80px]" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#a855f7]/5 rounded-full blur-[60px]" />
+          </div>
+          <div className="relative px-6 py-14 sm:py-16 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#6366f1] to-[#a855f7] flex items-center justify-center mx-auto mb-5">
+              <Rocket className="w-6 h-6 text-white" />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">
+              آماده‌اید شروع کنید؟
+            </h2>
+            <p className="text-sm text-gray-500 mb-8 max-w-md mx-auto">
+              همین الان به جامعه بپیوندید و پرامپت‌های خود را به اشتراک بگذارید
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Link href="/register">
+                <Button className="bg-gradient-to-l from-[#6366f1] to-[#8b5cf6] hover:from-[#5558e6] hover:to-[#7c3aed] text-white px-8 h-11 text-sm rounded-xl shadow-lg shadow-[#6366f1]/20">
+                  شروع رایگان
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                </Button>
+              </Link>
+              <Link href="/explore">
+                <Button
+                  variant="ghost"
+                  className="text-gray-500 hover:text-white text-sm"
+                >
+                  کاوش بدون ثبت‌نام
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
-      </motion.section>
+      </section>
     </div>
   );
 }
+
+/* ─── Dashboard ─── */
 
 interface DashboardProps {
   user: {
@@ -498,203 +707,252 @@ interface DashboardProps {
   loading: boolean;
 }
 
-function Dashboard({ user, trendingPrompts, newestPrompts, loading }: DashboardProps) {
+function Dashboard({
+  user,
+  trendingPrompts,
+  newestPrompts,
+  loading,
+}: DashboardProps) {
+  const [tab, setTab] = useState<'newest' | 'trending'>('trending');
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   const rankLabels: Record<string, string> = {
     beginner: 'مبتدی',
     explorer: 'کاوشگر',
     builder: 'سازنده',
     engineer: 'مهندس',
     architect: 'معمار',
-    ai_master: 'استاد هوش مصنوعی',
+    ai_master: 'استاد AI',
+  };
+
+  const rankColors: Record<string, string> = {
+    beginner: '#6b7280',
+    explorer: '#3b82f6',
+    builder: '#22c55e',
+    engineer: '#a855f7',
+    architect: '#f97316',
+    ai_master: '#eab308',
+  };
+
+  const prompts = tab === 'newest' ? newestPrompts : trendingPrompts;
+
+  const scrollLeft = () => {
+    scrollRef.current?.scrollBy({ left: 300, behavior: 'smooth' });
+  };
+  const scrollRight = () => {
+    scrollRef.current?.scrollBy({ left: -300, behavior: 'smooth' });
   };
 
   return (
-    <div className="space-y-8">
-      {/* Welcome Banner */}
+    <div className="space-y-6 px-1 sm:px-0">
+      {/* ── Welcome ── */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] p-8"
+        className="relative bg-[#111111] border border-white/5 rounded-xl p-4 sm:p-5 overflow-hidden"
       >
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-4 right-4 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
-          <div className="absolute bottom-4 left-4 w-48 h-48 bg-white/5 rounded-full blur-3xl" />
-        </div>
-        <div className="relative flex items-center justify-between">
-          <div>
-            <motion.h1
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-2xl md:text-3xl font-bold text-white mb-2"
+        <div className="absolute top-0 right-0 w-40 h-40 bg-[#6366f1]/5 rounded-full blur-[60px]" />
+        <div className="relative flex items-center gap-3">
+          <Avatar className="w-12 h-12 border-2 border-white/10">
+            <AvatarImage src={user.avatar} />
+            <AvatarFallback
+              className="text-white text-sm font-bold"
+              style={{ backgroundColor: `${rankColors[user.rank]}30` }}
             >
-              سلام {user.username} 👋
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 }}
-              className="text-white/80"
-            >
-              رتبه شما: <span className="font-semibold">{rankLabels[user.rank]}</span> • امتیاز: <span className="font-semibold">{user.reputation}</span>
-            </motion.p>
+              {user.username[0].toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-base sm:text-lg font-bold text-white truncate">
+              سلام {user.username}
+            </h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span
+                className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+                style={{
+                  color: rankColors[user.rank],
+                  backgroundColor: `${rankColors[user.rank]}15`,
+                }}
+              >
+                {rankLabels[user.rank]}
+              </span>
+              <span className="text-[10px] text-gray-500">
+                امتیاز {user.reputation.toLocaleString('fa-IR')}
+              </span>
+            </div>
           </div>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.4 }}
-          >
-            <Link href="/create/prompt">
-              <Button className="bg-white text-[#6366f1] hover:bg-white/90">
-                <Plus className="w-4 h-4 ml-2" />
-                پرامپت جدید
-              </Button>
-            </Link>
-          </motion.div>
+          <Link href="/create/prompt" className="flex-shrink-0">
+            <Button
+              size="sm"
+              className="bg-[#6366f1] hover:bg-[#5558e6] text-white text-xs rounded-lg"
+            >
+              <Plus className="w-3.5 h-3.5 ml-1" />
+              جدید
+            </Button>
+          </Link>
         </div>
       </motion.div>
 
-      {/* Quick Actions */}
+      {/* ── Quick Actions ── */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+        transition={{ delay: 0.05 }}
+        ref={scrollRef}
+        className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
       >
         {[
-          { href: '/create/prompt', label: 'ایجاد پرامپت', icon: Plus, color: 'bg-blue-500/10 text-blue-400' },
-          { href: '/create/skill', label: 'ایجاد مهارت', icon: Zap, color: 'bg-purple-500/10 text-purple-400' },
-          { href: '/explore', label: 'کاوش', icon: Sparkles, color: 'bg-green-500/10 text-green-400' },
-          { href: '/messages', label: 'پیام‌ها', icon: Users, color: 'bg-orange-500/10 text-orange-400' },
-        ].map((action, i) => (
+          {
+            href: '/create/prompt',
+            label: 'ایجاد پرامپت',
+            icon: Plus,
+            color: '#3b82f6',
+          },
+          {
+            href: '/create/skill',
+            label: 'ایجاد مهارت',
+            icon: Zap,
+            color: '#a855f7',
+          },
+          {
+            href: '/explore',
+            label: 'کاوش',
+            icon: Sparkles,
+            color: '#22c55e',
+          },
+          {
+            href: '/saved',
+            label: 'ذخیره‌ها',
+            icon: Bookmark,
+            color: '#f97316',
+          },
+          {
+            href: '/following',
+            label: 'دنبال‌شده‌ها',
+            icon: Users,
+            color: '#ec4899',
+          },
+          {
+            href: '/messages',
+            label: 'پیام‌ها',
+            icon: Eye,
+            color: '#eab308',
+          },
+        ].map((action) => (
           <Link key={action.href} href={action.href}>
-            <Card className="bg-[#111111] border-[#1a1a1a] hover:border-[#333333] transition-all cursor-pointer group">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg ${action.color} flex items-center justify-center`}>
-                  <action.icon className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium text-white group-hover:text-[#6366f1] transition-colors">
-                  {action.label}
-                </span>
-              </CardContent>
-            </Card>
+            <div className="flex-shrink-0 flex items-center gap-2 bg-[#111111] border border-white/5 rounded-lg px-3 py-2 hover:border-white/10 transition-all cursor-pointer group">
+              <div
+                className="w-7 h-7 rounded-md flex items-center justify-center"
+                style={{ backgroundColor: `${action.color}12` }}
+              >
+                <action.icon
+                  className="w-3.5 h-3.5"
+                  style={{ color: action.color }}
+                />
+              </div>
+              <span className="text-xs text-gray-400 group-hover:text-white transition-colors whitespace-nowrap">
+                {action.label}
+              </span>
+            </div>
           </Link>
         ))}
       </motion.div>
 
-      {/* Main Content */}
+      {/* ── Tabs + Content ── */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
+        transition={{ delay: 0.1 }}
       >
-        <Tabs defaultValue="newest">
-          <div className="flex items-center justify-between mb-6">
-            <TabsList className="bg-[#111111] border border-[#1a1a1a]">
-              <TabsTrigger value="newest" className="data-[state=active]:bg-[#6366f1]">
-                <Clock className="w-4 h-4 ml-2" />
-                جدیدترین
-              </TabsTrigger>
-              <TabsTrigger value="trending" className="data-[state=active]:bg-[#6366f1]">
-                <TrendingUp className="w-4 h-4 ml-2" />
-                پرطرفدار
-              </TabsTrigger>
-            </TabsList>
-            <Link href="/explore">
-              <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
-                مشاهده همه
-                <ArrowLeft className="w-4 h-4 mr-1" />
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-1 bg-[#111111] border border-white/5 rounded-lg p-0.5">
+            {[
+              { id: 'trending' as const, label: 'پرطرفدار', icon: TrendingUp },
+              { id: 'newest' as const, label: 'جدیدترین', icon: Clock },
+            ].map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  tab === t.id
+                    ? 'bg-[#6366f1] text-white'
+                    : 'text-gray-500 hover:text-white'
+                }`}
+              >
+                <t.icon className="w-3 h-3" />
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <Link
+            href="/explore"
+            className="flex items-center gap-1 text-xs text-gray-500 hover:text-white transition-colors"
+          >
+            مشاهده همه
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="bg-[#111111] border border-white/5 rounded-xl overflow-hidden animate-pulse"
+              >
+                <div className="h-32 bg-white/[0.03]" />
+                <div className="p-3.5">
+                  <div className="h-3 bg-white/5 rounded w-1/3 mb-2" />
+                  <div className="h-4 bg-white/5 rounded w-2/3 mb-1.5" />
+                  <div className="h-2.5 bg-white/5 rounded w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : prompts.length === 0 ? (
+          <div className="bg-[#111111] border border-white/5 rounded-xl p-10 text-center">
+            <Sparkles className="w-8 h-8 mx-auto mb-3 text-gray-600" />
+            <p className="text-gray-400 text-sm mb-1">
+              هنوز پرامپتی ایجاد نشده
+            </p>
+            <p className="text-gray-600 text-xs mb-4">
+              اولین پرامپت را شما ایجاد کنید
+            </p>
+            <Link href="/create/prompt">
+              <Button
+                size="sm"
+                className="bg-[#6366f1] hover:bg-[#5558e6] text-white text-xs"
+              >
+                <Plus className="w-3.5 h-3.5 ml-1" />
+                ایجاد پرامپت
               </Button>
             </Link>
           </div>
-
-          <TabsContent value="newest">
-            {loading ? (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="bg-[#111111] border border-[#1a1a1a] rounded-xl p-5 animate-pulse">
-                    <div className="h-3 bg-[#1a1a1a] rounded w-1/4 mb-4" />
-                    <div className="h-5 bg-[#1a1a1a] rounded w-3/4 mb-3" />
-                    <div className="h-3 bg-[#1a1a1a] rounded w-full mb-4" />
-                    <div className="h-3 bg-[#1a1a1a] rounded w-1/2" />
-                  </div>
-                ))}
-              </div>
-            ) : newestPrompts.length === 0 ? (
-              <Card className="bg-[#111111] border-[#1a1a1a]">
-                <CardContent className="p-12 text-center">
-                  <Sparkles className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-                  <p className="text-gray-400 text-lg mb-2">هنوز پرامپتی ایجاد نشده</p>
-                  <p className="text-gray-500 text-sm mb-4">اولین پرامپت را شما ایجاد کنید!</p>
-                  <Link href="/create/prompt">
-                    <Button className="bg-[#6366f1] hover:bg-[#5558e6] text-white">
-                      <Plus className="w-4 h-4 ml-2" />
-                      ایجاد پرامپت
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {newestPrompts.map((prompt, index) => (
-                  <PromptCard
-                    key={prompt._id}
-                    id={prompt._id}
-                    title={prompt.title}
-                    description={prompt.description}
-                    images={prompt.images}
-                    category={prompt.category}
-                    creator={prompt.creatorId}
-                    rating={prompt.rating}
-                    likes={prompt.likesCount}
-                    forks={prompt.forkCount}
-                    index={index}
-                  />
-                ))}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="trending">
-            {loading ? (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="bg-[#111111] border border-[#1a1a1a] rounded-xl p-5 animate-pulse">
-                    <div className="h-3 bg-[#1a1a1a] rounded w-1/4 mb-4" />
-                    <div className="h-5 bg-[#1a1a1a] rounded w-3/4 mb-3" />
-                    <div className="h-3 bg-[#1a1a1a] rounded w-full mb-4" />
-                    <div className="h-3 bg-[#1a1a1a] rounded w-1/2" />
-                  </div>
-                ))}
-              </div>
-            ) : trendingPrompts.length === 0 ? (
-              <Card className="bg-[#111111] border-[#1a1a1a]">
-                <CardContent className="p-12 text-center">
-                  <TrendingUp className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-                  <p className="text-gray-400 text-lg">هنوز پرامپت پرطرفداری وجود ندارد</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {trendingPrompts.slice(0, 6).map((prompt, index) => (
-                  <PromptCard
-                    key={prompt._id}
-                    id={prompt._id}
-                    title={prompt.title}
-                    description={prompt.description}
-                    images={prompt.images}
-                    category={prompt.category}
-                    creator={prompt.creatorId}
-                    rating={prompt.rating}
-                    likes={prompt.likesCount}
-                    forks={prompt.forkCount}
-                    index={index}
-                  />
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {prompts.slice(0, 6).map((prompt, index) => (
+              <motion.div
+                key={prompt._id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: index * 0.04 }}
+              >
+                <PromptCard
+                  id={prompt._id}
+                  title={prompt.title}
+                  description={prompt.description}
+                  images={prompt.images}
+                  category={prompt.category}
+                  creator={prompt.creatorId}
+                  rating={prompt.rating}
+                  likes={prompt.likes.length}
+                  forks={prompt.forkCount}
+                  index={index}
+                />
+              </motion.div>
+            ))}
+          </div>
+        )}
       </motion.div>
     </div>
   );

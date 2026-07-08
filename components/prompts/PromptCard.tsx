@@ -22,7 +22,7 @@ interface PromptCardProps {
   likes: number;
   forks: number;
   index?: number;
-  layout?: "grid" | "list";
+  layout?: "grid" | "list" | "compact";
 }
 
 const categoryLabels: Record<string, string> = {
@@ -111,6 +111,93 @@ export default function PromptCard({
                     {forks}
                   </span>
                 </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
+    );
+  }
+
+  if (layout === "compact") {
+    return (
+      <Link href={`/prompt/${id}`}>
+        <Card className="bg-[#111111] border-[#1a1a1a] hover:border-[#6366f1]/50 transition-all cursor-pointer group overflow-hidden">
+          {hasImages ? (
+            <div className="h-32 sm:h-36 overflow-hidden relative">
+              <img
+                src={images[0]}
+                alt={title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+              {images.length > 1 && (
+                <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-black/60 rounded text-white text-[10px] backdrop-blur-sm">
+                  +{images.length - 1}
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                <Badge
+                  variant="secondary"
+                  className="bg-black/50 backdrop-blur-sm text-white border-0 text-[10px] px-1.5 py-0"
+                >
+                  {categoryLabels[category] || category}
+                </Badge>
+                <div className="flex items-center gap-1 text-yellow-400">
+                  <Star className="w-3 h-3 fill-current" />
+                  <span className="text-[11px] font-medium">
+                    {rating.toFixed(1)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="h-24 sm:h-28 bg-gradient-to-br from-[#6366f1]/20 via-[#8b5cf6]/10 to-[#6366f1]/5 flex items-center justify-center relative">
+              <span className="text-3xl font-bold text-[#6366f1]/30">AI</span>
+              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                <Badge
+                  variant="secondary"
+                  className="bg-black/40 backdrop-blur-sm text-white border-0 text-[10px] px-1.5 py-0"
+                >
+                  {categoryLabels[category] || category}
+                </Badge>
+                <div className="flex items-center gap-1 text-yellow-400">
+                  <Star className="w-3 h-3 fill-current" />
+                  <span className="text-[11px] font-medium">
+                    {rating.toFixed(1)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+          <CardContent className="p-3 sm:p-3.5">
+            <h3 className="text-sm font-bold text-white mb-1 group-hover:text-[#6366f1] transition-colors line-clamp-1">
+              {title}
+            </h3>
+            <p className="text-[11px] text-gray-400 mb-2.5 line-clamp-1">
+              {description}
+            </p>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Avatar className="w-4.5 h-4.5">
+                  <AvatarImage src={creator?.avatar} />
+                  <AvatarFallback className="bg-[#6366f1] text-white text-[8px]">
+                    {creator?.username[0].toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-[11px] text-gray-400">
+                  {creator?.username}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] text-gray-500">
+                <span className="flex items-center gap-0.5">
+                  <Heart className="w-2.5 h-2.5" />
+                  {likes}
+                </span>
+                <span className="flex items-center gap-0.5">
+                  <GitFork className="w-2.5 h-2.5" />
+                  {forks}
+                </span>
               </div>
             </div>
           </CardContent>
