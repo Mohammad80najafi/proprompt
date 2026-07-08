@@ -11,7 +11,7 @@ const PromptVersionSchema = new Schema<PromptVersionDocument>(
       required: true,
     },
     versionNumber: {
-      type: Number,
+      type: String,
       required: true,
     },
     content: {

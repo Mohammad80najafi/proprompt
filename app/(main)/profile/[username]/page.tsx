@@ -40,6 +40,7 @@ interface UserPrompt {
   _id: string;
   title: string;
   description: string;
+  images?: string[];
   category: string;
   likes: string[];
   forkCount: number;
@@ -257,8 +258,17 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               <div className="space-y-4">
                 {prompts.map((prompt) => (
                   <Link key={prompt._id} href={`/prompt/${prompt._id}`}>
-                    <Card className="bg-[#111111] border-[#1a1a1a] hover:border-[#6366f1]/50 transition-colors cursor-pointer mb-4">
-                      <CardContent className="p-6">
+                    <Card className="bg-[#111111] border-[#1a1a1a] hover:border-[#6366f1]/50 transition-colors cursor-pointer mb-4 overflow-hidden">
+                      {prompt.images && prompt.images.length > 0 && (
+                        <div className="h-40 overflow-hidden">
+                          <img
+                            src={prompt.images[0]}
+                            alt={prompt.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <CardContent className="p-4 sm:p-6">
                         <div className="flex items-center justify-between mb-3">
                           <Badge variant="secondary" className="bg-[#6366f1]/10 text-[#6366f1]">
                             {prompt.category}

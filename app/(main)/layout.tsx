@@ -1,4 +1,4 @@
-import Header from '@/components/layout/Header';
+import FloatingNav from '@/components/layout/FloatingNav';
 
 export default function MainLayout({
   children,
@@ -7,8 +7,8 @@ export default function MainLayout({
 }) {
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
-      <Header />
-      <main className="min-h-[calc(100vh-4rem)] p-6">{children}</main>
+      <main className="min-h-screen p-4 sm:p-6 pb-24">{children}</main>
+      <FloatingNav />
     </div>
   );
 }

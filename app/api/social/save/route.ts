@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Save from '@/models/Save';
 import Prompt from '@/models/Prompt';
+import User from '@/models/User';
 import { getUserFromToken } from '@/lib/jwt';
 
 export async function POST(request: Request) {

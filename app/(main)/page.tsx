@@ -91,6 +91,7 @@ interface Prompt {
   _id: string;
   title: string;
   description: string;
+  images?: string[];
   category: string;
   creatorId: {
     username: string;
@@ -435,6 +436,7 @@ function LandingPage({ features, categories, platformStats, trendingPrompts, loa
                 id={prompt._id}
                 title={prompt.title}
                 description={prompt.description}
+                images={prompt.images}
                 category={prompt.category}
                 creator={prompt.creatorId}
                 rating={prompt.rating}
@@ -640,6 +642,7 @@ function Dashboard({ user, trendingPrompts, newestPrompts, loading }: DashboardP
                     id={prompt._id}
                     title={prompt.title}
                     description={prompt.description}
+                    images={prompt.images}
                     category={prompt.category}
                     creator={prompt.creatorId}
                     rating={prompt.rating}
@@ -679,6 +682,7 @@ function Dashboard({ user, trendingPrompts, newestPrompts, loading }: DashboardP
                     id={prompt._id}
                     title={prompt.title}
                     description={prompt.description}
+                    images={prompt.images}
                     category={prompt.category}
                     creator={prompt.creatorId}
                     rating={prompt.rating}

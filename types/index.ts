@@ -20,10 +20,11 @@ export interface IPrompt {
   title: string;
   description: string;
   content: string;
+  images: string[];
   category: string;
   tags: string[];
   creatorId: ObjectId;
-  currentVersion: number;
+  currentVersion: string;
   likes: ObjectId[];
   saves: ObjectId[];
   forkCount: number;
@@ -36,7 +37,7 @@ export interface IPrompt {
 export interface IPromptVersion {
   _id: ObjectId;
   promptId: ObjectId;
-  versionNumber: number;
+  versionNumber: string;
   content: string;
   changes: string;
   authorId: ObjectId;
