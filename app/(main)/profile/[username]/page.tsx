@@ -13,6 +13,7 @@ import {
   Heart,
   Award,
   ExternalLink,
+  Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,6 +73,10 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const [prompts, setPrompts] = useState<UserPrompt[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [activeTab, setActiveTab] = useState('prompts');
+  const [bio, setBio] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -82,6 +87,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
         const data = await response.json();
         setProfile(data.user);
         setPrompts(data.prompts || []);
+        setBio(data.user.bio || '');
         if (currentUser) {
           setIsFollowing(data.user.followers.includes(currentUser.id));
         }
@@ -112,6 +118,29 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
       }
     } catch (error) {
       console.error('Follow error:', error);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!currentUser || !profile) return;
+    setSaving(true);
+    setSaveMessage('');
+    try {
+      const response = await fetch('/api/users/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bio }),
+      });
+      if (response.ok) {
+        setProfile((prev) => prev ? { ...prev, bio } : prev);
+        setSaveMessage('تغییرات ذخیره شد');
+      } else {
+        setSaveMessage('خطا در ذخیره تغییرات');
+      }
+    } catch {
+      setSaveMessage('خطا در ذخیره تغییرات');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -203,7 +232,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="prompts">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="bg-[#111111] border border-[#1a1a1a] mb-6">
             <TabsTrigger value="prompts" className="data-[state=active]:bg-[#6366f1]">
               پرامپت‌ها
@@ -211,6 +240,12 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             <TabsTrigger value="skills" className="data-[state=active]:bg-[#6366f1]">
               مهارت‌ها
             </TabsTrigger>
+            {currentUser && currentUser.id === profile._id && (
+              <TabsTrigger value="settings" className="data-[state=active]:bg-[#6366f1]">
+                <Settings className="w-4 h-4 ml-1" />
+                تنظیمات
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="prompts">
@@ -258,6 +293,43 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               <p className="text-gray-400">هنوز مهارتی ایجاد نشده است</p>
             </div>
           </TabsContent>
+
+          {currentUser && currentUser.id === profile._id && (
+            <TabsContent value="settings">
+              <Card className="bg-[#111111] border-[#1a1a1a]">
+                <CardHeader>
+                  <CardTitle className="text-lg text-white">تنظیمات پروفایل</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">بیوگرافی</label>
+                    <textarea
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="درباره خودتان بنویسید..."
+                      rows={4}
+                      className="w-full px-4 py-3 rounded-xl bg-[#0a0a0a] border border-[#222222] text-white placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#6366f1]/50 focus:border-[#6366f1] transition-all resize-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <Button
+                      onClick={handleSaveProfile}
+                      disabled={saving}
+                      className="bg-[#6366f1] hover:bg-[#5558e6] text-white"
+                    >
+                      {saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+                    </Button>
+                    {saveMessage && (
+                      <span className={`text-sm ${saveMessage.includes('خطا') ? 'text-red-400' : 'text-green-400'}`}>
+                        {saveMessage}
+                      </span>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
       </motion.div>
     </div>
