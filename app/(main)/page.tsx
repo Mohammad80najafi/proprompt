@@ -78,13 +78,13 @@ const features = [
   },
 ];
 
-const categories = [
-  { id: 'programming', label: 'برنامه‌نویسی', icon: Code, count: 456 },
-  { id: 'marketing', label: 'بازاریابی', icon: TrendingUp, count: 234 },
-  { id: 'writing', label: 'نوشتن', icon: Wand2, count: 189 },
-  { id: 'design', label: 'طراحی', icon: Sparkles, count: 156 },
-  { id: 'business', label: 'کسب‌وکار', icon: Rocket, count: 123 },
-  { id: 'ai_agents', label: 'عامل‌های AI', icon: Brain, count: 89 },
+const categoryMetadata = [
+  { id: 'programming', label: 'برنامه‌نویسی', icon: Code },
+  { id: 'marketing', label: 'بازاریابی', icon: TrendingUp },
+  { id: 'writing', label: 'نوشتن', icon: Wand2 },
+  { id: 'design', label: 'طراحی', icon: Sparkles },
+  { id: 'business', label: 'کسب‌وکار', icon: Rocket },
+  { id: 'ai_agents', label: 'عامل‌های AI', icon: Brain },
 ];
 
 interface Prompt {
@@ -102,26 +102,51 @@ interface Prompt {
   createdAt: string;
 }
 
+interface PlatformStats {
+  totalPrompts: number;
+  totalSkills: number;
+  totalUsers: number;
+  totalLikes: number;
+}
+
+interface CategoryCount {
+  id: string;
+  label: string;
+  icon: typeof Code;
+  count: number;
+}
+
 export default function HomePage() {
   const { user, loading: authLoading } = useAuth();
   const [trendingPrompts, setTrendingPrompts] = useState<Prompt[]>([]);
   const [newestPrompts, setNewestPrompts] = useState<Prompt[]>([]);
+  const [platformStats, setPlatformStats] = useState<PlatformStats | null>(null);
+  const [categoryCounts, setCategoryCounts] = useState<CategoryCount[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('all');
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [trendingRes, newestRes] = await Promise.all([
+        const [trendingRes, newestRes, statsRes] = await Promise.all([
           fetch('/api/prompts?sort=trending&limit=8'),
           fetch('/api/prompts?sort=newest&limit=8'),
+          fetch('/api/stats'),
         ]);
-        const [trendingData, newestData] = await Promise.all([
+        const [trendingData, newestData, statsData] = await Promise.all([
           trendingRes.json(),
           newestRes.json(),
+          statsRes.json(),
         ]);
         setTrendingPrompts(trendingData.prompts || []);
         setNewestPrompts(newestData.prompts || []);
+        if (statsData.stats) {
+          setPlatformStats(statsData.stats);
+          const counts = categoryMetadata.map((cat) => ({
+            ...cat,
+            count: statsData.categories[cat.id] || 0,
+          }));
+          setCategoryCounts(counts);
+        }
       } catch (error) {
         console.error('Error fetching data:', error);
       } finally {
@@ -147,17 +172,18 @@ export default function HomePage() {
     return <Dashboard user={user} trendingPrompts={trendingPrompts} newestPrompts={newestPrompts} loading={loading} />;
   }
 
-  return <LandingPage features={features} categories={categories} trendingPrompts={trendingPrompts} loading={loading} />;
+  return <LandingPage features={features} categories={categoryCounts} platformStats={platformStats} trendingPrompts={trendingPrompts} loading={loading} />;
 }
 
 interface LandingPageProps {
   features: typeof features;
-  categories: typeof categories;
+  categories: CategoryCount[];
+  platformStats: PlatformStats | null;
   trendingPrompts: Prompt[];
   loading: boolean;
 }
 
-function LandingPage({ features, categories, trendingPrompts, loading }: LandingPageProps) {
+function LandingPage({ features, categories, platformStats, trendingPrompts, loading }: LandingPageProps) {
   return (
     <div className="space-y-20">
       {/* Hero Section - Full Width */}
@@ -252,10 +278,10 @@ function LandingPage({ features, categories, trendingPrompts, loading }: Landing
       >
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { value: '۱,۲۳۴+', label: 'پرامپت', icon: Sparkles },
-            { value: '۵۶۷+', label: 'مهارت', icon: Zap },
-            { value: '۸,۹۰۱+', label: 'کاربر فعال', icon: Users },
-            { value: '۴۵K+', label: 'لایک', icon: Star },
+            { value: platformStats?.totalPrompts || 0, label: 'پرامپت', icon: Sparkles },
+            { value: platformStats?.totalSkills || 0, label: 'مهارت', icon: Zap },
+            { value: platformStats?.totalUsers || 0, label: 'کاربر فعال', icon: Users },
+            { value: platformStats?.totalLikes || 0, label: 'لایک', icon: Star },
           ].map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -264,7 +290,7 @@ function LandingPage({ features, categories, trendingPrompts, loading }: Landing
               transition={{ duration: 0.4, delay: 0.7 + i * 0.1 }}
               className="text-center"
             >
-              <p className="text-3xl md:text-4xl font-bold text-white mb-1">{stat.value}</p>
+              <p className="text-3xl md:text-4xl font-bold text-white mb-1">{stat.value.toLocaleString('fa-IR')}</p>
               <p className="text-sm text-gray-400">{stat.label}</p>
             </motion.div>
           ))}

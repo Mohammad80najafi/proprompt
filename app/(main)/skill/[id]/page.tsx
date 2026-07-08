@@ -83,6 +83,13 @@ export default function SkillDetailPage({ params }: { params: Promise<{ id: stri
       if (response.ok) {
         const data = await response.json();
         setLiked(data.liked);
+        setSkill((prev) => {
+          if (!prev) return prev;
+          const likes = data.liked
+            ? [...prev.likes, user.id]
+            : prev.likes.filter((id) => id !== user.id);
+          return { ...prev, likes };
+        });
       }
     } catch (error) {
       console.error('Like error:', error);

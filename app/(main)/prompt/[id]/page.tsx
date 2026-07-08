@@ -105,6 +105,13 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
       if (response.ok) {
         const data = await response.json();
         setLiked(data.liked);
+        setPrompt((prev) => {
+          if (!prev) return prev;
+          const likes = data.liked
+            ? [...prev.likes, user.id]
+            : prev.likes.filter((id) => id !== user.id);
+          return { ...prev, likes };
+        });
       }
     } catch (error) {
       console.error('Like error:', error);
