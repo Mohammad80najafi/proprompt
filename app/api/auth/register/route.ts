@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   try {
     await connectDB();
 
-    const { username, email, password } = await request.json();
+    const { username, email, password, avatar } = await request.json();
 
     if (!username || !email || !password) {
       return NextResponse.json(
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       username,
       email,
       passwordHash,
+      avatar: avatar || '',
     });
 
     const token = signToken({

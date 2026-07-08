@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/models/User';
+import Prompt from '@/models/Prompt';
+import Skill from '@/models/Skill';
+import Like from '@/models/Like';
 import { getUserFromToken } from '@/lib/jwt';
+import { removeAuthCookie } from '@/lib/jwt';
 
 export async function PUT(request: Request) {
   try {
@@ -66,6 +70,43 @@ export async function PUT(request: Request) {
     console.error('Update profile error:', error);
     return NextResponse.json(
       { error: 'خطا در بروزرسانی پروفایل' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE() {
+  try {
+    const payload = await getUserFromToken();
+    if (!payload) {
+      return NextResponse.json(
+        { error: 'لطفا ابتدا وارد شوید' },
+        { status: 401 }
+      );
+    }
+
+    await connectDB();
+
+    // Delete user's prompts
+    await Prompt.deleteMany({ creatorId: payload.userId });
+
+    // Delete user's skills
+    await Skill.deleteMany({ creatorId: payload.userId });
+
+    // Delete user's likes
+    await Like.deleteMany({ userId: payload.userId });
+
+    // Delete user
+    await User.findByIdAndDelete(payload.userId);
+
+    // Remove auth cookie
+    await removeAuthCookie();
+
+    return NextResponse.json({ message: 'حساب کاربری با موفقیت حذف شد' });
+  } catch (error) {
+    console.error('Delete profile error:', error);
+    return NextResponse.json(
+      { error: 'خطا در حذف حساب کاربری' },
       { status: 500 }
     );
   }

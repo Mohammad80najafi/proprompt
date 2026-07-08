@@ -4,7 +4,9 @@ import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { Camera } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 function RegisterForm() {
   const router = useRouter();
@@ -15,8 +17,23 @@ function RegisterForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [avatar, setAvatar] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError('حجم تصویر باید کمتر از ۵ مگابایت باشد');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setAvatar(event.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +52,7 @@ function RegisterForm() {
     setLoading(true);
 
     try {
-      await register(username, email, password);
+      await register(username, email, password, avatar);
       window.location.href = redirect;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'خطا در ثبت نام');
@@ -93,6 +110,28 @@ function RegisterForm() {
 
           <h2 className="text-3xl font-bold text-white mb-2">ایجاد حساب کاربری</h2>
           <p className="text-gray-400 mb-8">برای شروع کار، اطلاعات خود را وارد کنید</p>
+
+          {/* Avatar Upload */}
+          <div className="flex justify-center mb-6">
+            <label className="relative group cursor-pointer">
+              <Avatar className="w-24 h-24 ring-4 ring-[#1a1a1a]">
+                <AvatarImage src={avatar} />
+                <AvatarFallback className="bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white text-3xl font-medium">
+                  {username[0]?.toUpperCase() || 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                <Camera className="w-6 h-6 text-white" />
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          <p className="text-center text-xs text-gray-500 -mt-4 mb-4">برای اضافه کردن تصویر پروفایل کلیک کنید</p>
 
           {error && (
             <motion.div

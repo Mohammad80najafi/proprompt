@@ -17,6 +17,7 @@ import {
   LogOut,
   Pencil,
   UserPlus,
+  Trash2,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -108,6 +109,8 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const [editUsername, setEditUsername] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editAvatar, setEditAvatar] = useState('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -183,6 +186,20 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     window.location.href = '/';
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      const response = await fetch('/api/users/me', { method: 'DELETE' });
+      if (response.ok) {
+        window.location.href = '/';
+      }
+    } catch {
+      // ignore
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -328,11 +345,18 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                       <span>ویرایش پروفایل</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-[#2a2a2a] my-1" />
-                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer gap-3 py-2.5 px-3 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 focus:bg-red-500/10">
+                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer gap-3 py-2.5 px-3 rounded-lg text-gray-300 hover:text-white hover:bg-[#222222] focus:bg-[#222222]">
                       <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
                         <LogOut className="w-4 h-4 text-red-400" />
                       </div>
                       <span>خروج از حساب</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-[#2a2a2a] my-1" />
+                    <DropdownMenuItem onClick={() => setShowDeleteConfirm(true)} className="cursor-pointer gap-3 py-2.5 px-3 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 focus:bg-red-500/10">
+                      <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                        <Trash2 className="w-4 h-4 text-red-400" />
+                      </div>
+                      <span>حذف حساب کاربری</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -499,6 +523,44 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                 </span>
               )}
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Account Confirmation */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent className="bg-[#111111] border-[#1a1a1a] max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                <Trash2 className="w-4 h-4 text-red-400" />
+              </div>
+              حذف حساب کاربری
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-gray-400 text-sm">
+              آیا از حذف حساب کاربری خود اطمینان دارید؟ تمام اطلاعات شما از جمله پرامپت‌ها، مهارت‌ها و پیام‌ها حذف خواهند شد.
+            </p>
+            <p className="text-red-400 text-sm mt-2 font-medium">
+              این عمل قابل بازگشت نیست.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteConfirm(false)}
+              className="border-[#333333] text-white"
+            >
+              انصراف
+            </Button>
+            <Button
+              onClick={handleDeleteAccount}
+              disabled={deleting}
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              {deleting ? 'در حال حذف...' : 'حذف حساب'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
