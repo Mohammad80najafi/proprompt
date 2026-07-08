@@ -20,6 +20,11 @@ const PromptSchema = new Schema<PromptDocument>(
       type: String,
       required: true,
     },
+    images: [
+      {
+        type: String,
+      },
+    ],
     category: {
       type: String,
       required: true,
@@ -37,8 +42,8 @@ const PromptSchema = new Schema<PromptDocument>(
       required: true,
     },
     currentVersion: {
-      type: Number,
-      default: 1,
+      type: String,
+      default: '0.0.0',
     },
     likes: [
       {

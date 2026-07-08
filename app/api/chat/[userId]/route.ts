@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Message from '@/models/Message';
+import User from '@/models/User';
 import { getUserFromToken } from '@/lib/jwt';
 
 export async function GET(

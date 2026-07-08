@@ -2,7 +2,31 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Prompt from '@/models/Prompt';
 import PromptVersion from '@/models/PromptVersion';
+import User from '@/models/User';
 import { getUserFromToken } from '@/lib/jwt';
+
+function incrementVersion(version: string | number, type: 'major' | 'minor' | 'patch'): string {
+  const versionStr = String(version);
+  const parts = versionStr.split('.').map(Number);
+  let [major, minor, patch] = parts.length === 3 ? parts : [0, 0, 0];
+
+  switch (type) {
+    case 'major':
+      major += 1;
+      minor = 0;
+      patch = 0;
+      break;
+    case 'minor':
+      minor += 1;
+      patch = 0;
+      break;
+    case 'patch':
+      patch += 1;
+      break;
+  }
+
+  return `${major}.${minor}.${patch}`;
+}
 
 export async function GET(
   request: Request,
@@ -27,7 +51,7 @@ export async function GET(
 
     const versions = await PromptVersion.find({ promptId: id })
       .populate('authorId', 'username avatar')
-      .sort({ versionNumber: -1 })
+      .sort({ createdAt: -1 })
       .lean();
 
     return NextResponse.json({ prompt, versions });
@@ -56,7 +80,7 @@ export async function PUT(
     await connectDB();
 
     const { id } = await params;
-    const { content, changes, title, description } = await request.json();
+    const { content, changes, title, description, images, versionType } = await request.json();
 
     const prompt = await Prompt.findById(id);
     if (!prompt) {
@@ -73,7 +97,7 @@ export async function PUT(
       );
     }
 
-    const newVersion = prompt.currentVersion + 1;
+    const newVersion = incrementVersion(prompt.currentVersion, versionType || 'patch');
 
     if (content) {
       prompt.content = content;
@@ -90,10 +114,15 @@ export async function PUT(
 
     if (title) prompt.title = title;
     if (description) prompt.description = description;
+    if (images !== undefined) prompt.images = images;
 
     await prompt.save();
 
-    return NextResponse.json({ prompt });
+    const updatedPrompt = await Prompt.findById(id)
+      .populate('creatorId', 'username avatar rank reputation')
+      .lean();
+
+    return NextResponse.json({ prompt: updatedPrompt });
   } catch (error) {
     console.error('Update prompt error:', error);
     return NextResponse.json(

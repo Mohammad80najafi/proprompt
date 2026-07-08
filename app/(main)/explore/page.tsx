@@ -1,16 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Search, Star, GitFork, Heart, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal, LayoutGrid, List } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import PromptCard from '@/components/prompts/PromptCard';
 
 const categories = [
   { value: '', label: 'همه' },
@@ -33,6 +30,7 @@ interface Prompt {
   _id: string;
   title: string;
   description: string;
+  images?: string[];
   category: string;
   tags: string[];
   creatorId: {
@@ -56,6 +54,7 @@ export default function ExplorePage() {
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   useEffect(() => {
     const fetchPrompts = async () => {
@@ -93,7 +92,27 @@ export default function ExplorePage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className="text-3xl font-bold text-white mb-6">کاوش در پرامپت‌ها</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white">کاوش در پرامپت‌ها</h1>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              size="icon"
+              onClick={() => setViewMode('grid')}
+              className={viewMode === 'grid' ? 'bg-[#6366f1]' : 'border-[#333333] text-white'}
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'outline'}
+              size="icon"
+              onClick={() => setViewMode('list')}
+              className={viewMode === 'list' ? 'bg-[#6366f1]' : 'border-[#333333] text-white'}
+            >
+              <List className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
 
         <form onSubmit={handleSearch} className="mb-6">
           <div className="relative">
@@ -141,16 +160,33 @@ export default function ExplorePage() {
       </motion.div>
 
       {loading ? (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className={viewMode === 'grid' 
+          ? "grid md:grid-cols-2 lg:grid-cols-3 gap-5"
+          : "space-y-4"
+        }>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Card key={i} className="bg-[#111111] border-[#1a1a1a] animate-pulse">
-              <CardContent className="p-6">
-                <div className="h-4 bg-[#1a1a1a] rounded w-1/3 mb-4" />
-                <div className="h-6 bg-[#1a1a1a] rounded w-2/3 mb-2" />
-                <div className="h-4 bg-[#1a1a1a] rounded w-full mb-4" />
-                <div className="h-4 bg-[#1a1a1a] rounded w-1/2" />
-              </CardContent>
-            </Card>
+            <div key={i} className={`bg-[#111111] border border-[#1a1a1a] rounded-xl animate-pulse ${
+              viewMode === 'grid' ? 'p-5' : 'flex gap-4 p-4'
+            }`}>
+              {viewMode === 'grid' ? (
+                <>
+                  <div className="h-40 bg-[#1a1a1a] rounded-lg mb-4" />
+                  <div className="h-4 bg-[#1a1a1a] rounded w-1/3 mb-3" />
+                  <div className="h-5 bg-[#1a1a1a] rounded w-2/3 mb-2" />
+                  <div className="h-3 bg-[#1a1a1a] rounded w-full mb-2" />
+                  <div className="h-3 bg-[#1a1a1a] rounded w-4/5" />
+                </>
+              ) : (
+                <>
+                  <div className="w-32 h-24 bg-[#1a1a1a] rounded-lg flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="h-4 bg-[#1a1a1a] rounded w-1/4 mb-2" />
+                    <div className="h-5 bg-[#1a1a1a] rounded w-2/3 mb-2" />
+                    <div className="h-3 bg-[#1a1a1a] rounded w-full" />
+                  </div>
+                </>
+              )}
+            </div>
           ))}
         </div>
       ) : prompts.length === 0 ? (
@@ -159,55 +195,56 @@ export default function ExplorePage() {
         </div>
       ) : (
         <>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {prompts.map((prompt, index) => (
-              <motion.div
-                key={prompt._id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.1 }}
-              >
-                <Link href={`/prompt/${prompt._id}`}>
-                  <Card className="bg-[#111111] border-[#1a1a1a] h-full hover:border-[#6366f1]/50 transition-colors cursor-pointer">
-                    <CardContent className="p-6">
-                      <div className="flex items-start justify-between mb-4">
-                        <Badge variant="secondary" className="bg-[#6366f1]/10 text-[#6366f1]">
-                          {categories.find((c) => c.value === prompt.category)?.label || prompt.category}
-                        </Badge>
-                        <div className="flex items-center gap-1 text-yellow-500">
-                          <Star className="w-4 h-4 fill-current" />
-                          <span className="text-sm">{prompt.rating.toFixed(1)}</span>
-                        </div>
-                      </div>
-                      <h3 className="text-lg font-bold text-white mb-2">{prompt.title}</h3>
-                      <p className="text-sm text-gray-400 mb-4 line-clamp-2">{prompt.description}</p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Avatar className="w-6 h-6">
-                            <AvatarImage src={prompt.creatorId.avatar} />
-                            <AvatarFallback className="bg-[#6366f1] text-white text-xs">
-                              {prompt.creatorId.username[0].toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="text-sm text-gray-400">{prompt.creatorId.username}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <Heart className="w-3 h-3" />
-                            {prompt.likes.length}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <GitFork className="w-3 h-3" />
-                            {prompt.forkCount}
-                          </span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
+          {viewMode === 'grid' ? (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {prompts.map((prompt, index) => (
+                <motion.div
+                  key={prompt._id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                >
+                  <PromptCard
+                    id={prompt._id}
+                    title={prompt.title}
+                    description={prompt.description}
+                    images={prompt.images}
+                    category={prompt.category}
+                    creator={prompt.creatorId}
+                    rating={prompt.rating}
+                    likes={prompt.likes.length}
+                    forks={prompt.forkCount}
+                    index={index}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {prompts.map((prompt, index) => (
+                <motion.div
+                  key={prompt._id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                >
+                  <PromptCard
+                    id={prompt._id}
+                    title={prompt.title}
+                    description={prompt.description}
+                    images={prompt.images}
+                    category={prompt.category}
+                    creator={prompt.creatorId}
+                    rating={prompt.rating}
+                    likes={prompt.likes.length}
+                    forks={prompt.forkCount}
+                    index={index}
+                    layout="list"
+                  />
+                </motion.div>
+              ))}
+            </div>
+          )}
 
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 mt-8">

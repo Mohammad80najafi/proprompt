@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Prompt from '@/models/Prompt';
 import PromptVersion from '@/models/PromptVersion';
+import User from '@/models/User';
 import { getUserFromToken } from '@/lib/jwt';
 
 export async function GET(request: Request) {
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
 
     await connectDB();
 
-    const { title, description, content, category, tags } = await request.json();
+    const { title, description, content, images, category, tags } = await request.json();
 
     if (!title || !description || !content || !category) {
       return NextResponse.json(
@@ -93,15 +94,16 @@ export async function POST(request: Request) {
       title,
       description,
       content,
+      images: images || [],
       category,
       tags: tags || [],
       creatorId: user.userId,
-      currentVersion: 1,
+      currentVersion: '0.0.0',
     });
 
     await PromptVersion.create({
       promptId: prompt._id,
-      versionNumber: 1,
+      versionNumber: '0.0.0',
       content,
       changes: 'نسخه اولیه',
       authorId: user.userId,
