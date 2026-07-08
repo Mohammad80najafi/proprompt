@@ -15,11 +15,33 @@ export async function PUT(request: Request) {
 
     await connectDB();
 
-    const { bio } = await request.json();
+    const { bio, username, email, avatar } = await request.json();
+
+    const updateData: Record<string, string> = {};
+    if (bio !== undefined) updateData.bio = bio;
+    if (username !== undefined) updateData.username = username;
+    if (email !== undefined) updateData.email = email;
+    if (avatar !== undefined) updateData.avatar = avatar;
+
+    if (username || email) {
+      const existingUser = await User.findOne({
+        _id: { $ne: payload.userId },
+        $or: [
+          ...(username ? [{ username }] : []),
+          ...(email ? [{ email: email.toLowerCase() }] : []),
+        ],
+      });
+      if (existingUser) {
+        return NextResponse.json(
+          { error: 'این نام کاربری یا ایمیل قبلاً استفاده شده است' },
+          { status: 409 }
+        );
+      }
+    }
 
     const user = await User.findByIdAndUpdate(
       payload.userId,
-      { bio },
+      updateData,
       { new: true }
     ).select('-passwordHash');
 

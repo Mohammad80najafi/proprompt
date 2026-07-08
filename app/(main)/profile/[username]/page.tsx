@@ -14,11 +14,33 @@ import {
   Award,
   ExternalLink,
   Settings,
+  LogOut,
+  Pencil,
+  UserPlus,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/contexts/AuthContext';
@@ -78,6 +100,14 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const [bio, setBio] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  const [showFollowers, setShowFollowers] = useState(false);
+  const [showFollowing, setShowFollowing] = useState(false);
+  const [followerUsers, setFollowerUsers] = useState<{ _id: string; username: string; avatar: string; rank: string }[]>([]);
+  const [followingUsers, setFollowingUsers] = useState<{ _id: string; username: string; avatar: string; rank: string }[]>([]);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [editUsername, setEditUsername] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editAvatar, setEditAvatar] = useState('');
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -89,6 +119,9 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
         setProfile(data.user);
         setPrompts(data.prompts || []);
         setBio(data.user.bio || '');
+        setEditUsername(data.user.username || '');
+        setEditEmail(data.user.email || '');
+        setEditAvatar(data.user.avatar || '');
         if (currentUser) {
           setIsFollowing(data.user.followers.includes(currentUser.id));
         }
@@ -130,19 +163,70 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
       const response = await fetch('/api/users/me', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bio }),
+        body: JSON.stringify({ bio, username: editUsername, email: editEmail, avatar: editAvatar }),
       });
       if (response.ok) {
-        setProfile((prev) => prev ? { ...prev, bio } : prev);
+        const data = await response.json();
+        setProfile((prev) => prev ? { ...prev, ...data.user } : prev);
         setSaveMessage('تغییرات ذخیره شد');
       } else {
-        setSaveMessage('خطا در ذخیره تغییرات');
+        const data = await response.json();
+        setSaveMessage(data.error || 'خطا در ذخیره تغییرات');
       }
     } catch {
       setSaveMessage('خطا در ذخیره تغییرات');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/';
+  };
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveMessage('حجم تصویر باید کمتر از ۵ مگابایت باشد');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setEditAvatar(event.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const fetchUsers = async (ids: string[]) => {
+    if (ids.length === 0) return [];
+    try {
+      const response = await fetch(`/api/users/batch?ids=${ids.join(',')}`);
+      if (response.ok) {
+        const data = await response.json();
+        return data.users;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  };
+
+  const handleShowFollowers = async () => {
+    if (profile?.followers) {
+      const users = await fetchUsers(profile.followers);
+      setFollowerUsers(users);
+    }
+    setShowFollowers(true);
+  };
+
+  const handleShowFollowing = async () => {
+    if (profile?.following) {
+      const users = await fetchUsers(profile.following);
+      setFollowingUsers(users);
+    }
+    setShowFollowing(true);
   };
 
   if (loading) {
@@ -181,10 +265,6 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                   </Badge>
                 </div>
 
-                {profile.bio && (
-                  <p className="text-gray-400 mb-4">{profile.bio}</p>
-                )}
-
                 <div className="flex items-center gap-6 text-sm text-gray-400 mb-4">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-4 h-4" />
@@ -197,10 +277,10 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                 </div>
 
                 <div className="flex items-center gap-6 text-sm">
-                  <button className="text-gray-400 hover:text-white transition-colors">
+                  <button onClick={handleShowFollowers} className="text-gray-400 hover:text-white transition-colors">
                     <span className="font-bold text-white">{profile.followers.length}</span> دنبال‌کننده
                   </button>
-                  <button className="text-gray-400 hover:text-white transition-colors">
+                  <button onClick={handleShowFollowing} className="text-gray-400 hover:text-white transition-colors">
                     <span className="font-bold text-white">{profile.following.length}</span> دنبال شده
                   </button>
                   <span className="text-gray-400">
@@ -229,6 +309,34 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                   )}
                 </Button>
               )}
+
+              {currentUser && currentUser.id === profile._id && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white hover:bg-[#1a1a1a]">
+                      <Settings className="w-5 h-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 bg-[#161616] border-[#2a2a2a] p-1.5 shadow-xl shadow-black/40">
+                    <div className="px-2 py-1.5 mb-1">
+                      <p className="text-xs text-gray-500 font-medium">حساب کاربری</p>
+                    </div>
+                    <DropdownMenuItem onClick={() => setShowEditProfile(true)} className="cursor-pointer gap-3 py-2.5 px-3 rounded-lg text-gray-300 hover:text-white hover:bg-[#222222] focus:bg-[#222222]">
+                      <div className="w-8 h-8 rounded-lg bg-[#6366f1]/10 flex items-center justify-center">
+                        <Pencil className="w-4 h-4 text-[#6366f1]" />
+                      </div>
+                      <span>ویرایش پروفایل</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-[#2a2a2a] my-1" />
+                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer gap-3 py-2.5 px-3 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 focus:bg-red-500/10">
+                      <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                        <LogOut className="w-4 h-4 text-red-400" />
+                      </div>
+                      <span>خروج از حساب</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -241,12 +349,6 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             <TabsTrigger value="skills" className="data-[state=active]:bg-[#6366f1]">
               مهارت‌ها
             </TabsTrigger>
-            {currentUser && currentUser.id === profile._id && (
-              <TabsTrigger value="settings" className="data-[state=active]:bg-[#6366f1]">
-                <Settings className="w-4 h-4 ml-1" />
-                تنظیمات
-              </TabsTrigger>
-            )}
           </TabsList>
 
           <TabsContent value="prompts">
@@ -303,45 +405,189 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               <p className="text-gray-400">هنوز مهارتی ایجاد نشده است</p>
             </div>
           </TabsContent>
-
-          {currentUser && currentUser.id === profile._id && (
-            <TabsContent value="settings">
-              <Card className="bg-[#111111] border-[#1a1a1a]">
-                <CardHeader>
-                  <CardTitle className="text-lg text-white">تنظیمات پروفایل</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">بیوگرافی</label>
-                    <textarea
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="درباره خودتان بنویسید..."
-                      rows={4}
-                      className="w-full px-4 py-3 rounded-xl bg-[#0a0a0a] border border-[#222222] text-white placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#6366f1]/50 focus:border-[#6366f1] transition-all resize-none"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <Button
-                      onClick={handleSaveProfile}
-                      disabled={saving}
-                      className="bg-[#6366f1] hover:bg-[#5558e6] text-white"
-                    >
-                      {saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
-                    </Button>
-                    {saveMessage && (
-                      <span className={`text-sm ${saveMessage.includes('خطا') ? 'text-red-400' : 'text-green-400'}`}>
-                        {saveMessage}
-                      </span>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
         </Tabs>
       </motion.div>
+
+      {/* Edit Profile Modal */}
+      <Dialog open={showEditProfile} onOpenChange={setShowEditProfile}>
+        <DialogContent className="bg-[#111111] border-[#1a1a1a] max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-[#6366f1]/10 flex items-center justify-center">
+                <Pencil className="w-4 h-4 text-[#6366f1]" />
+              </div>
+              ویرایش پروفایل
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5 py-2">
+            {/* Avatar */}
+            <div className="flex flex-col items-center gap-3">
+              <div className="relative group">
+                <Avatar className="w-20 h-20 ring-4 ring-[#1a1a1a]">
+                  <AvatarImage src={editAvatar} />
+                  <AvatarFallback className="bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white text-2xl font-medium">
+                    {editUsername[0]?.toUpperCase() || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <label className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition-opacity">
+                  <Pencil className="w-5 h-5 text-white" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-gray-500">برای تغییر روی تصویر کلیک کنید</p>
+            </div>
+
+            {/* Username */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">نام کاربری</label>
+              <input
+                type="text"
+                value={editUsername}
+                onChange={(e) => setEditUsername(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#0a0a0a] border border-[#222222] text-white placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#6366f1]/50 focus:border-[#6366f1] transition-all"
+              />
+            </div>
+
+            {/* Email */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">ایمیل</label>
+              <input
+                type="email"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#0a0a0a] border border-[#222222] text-white placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#6366f1]/50 focus:border-[#6366f1] transition-all"
+              />
+            </div>
+
+            {/* Bio */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">بیوگرافی</label>
+              <div className="relative">
+                <textarea
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="درباره خودتان بنویسید..."
+                  rows={3}
+                  maxLength={200}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0a0a0a] border border-[#222222] text-white placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#6366f1]/50 focus:border-[#6366f1] transition-all resize-none"
+                />
+                <span className="absolute bottom-2.5 left-3 text-xs text-gray-600">{bio.length}/200</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                onClick={async () => {
+                  await handleSaveProfile();
+                  if (!saveMessage.includes('خطا')) {
+                    setTimeout(() => setShowEditProfile(false), 1000);
+                  }
+                }}
+                disabled={saving}
+                className="bg-[#6366f1] hover:bg-[#5558e6] text-white px-6"
+              >
+                {saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+              </Button>
+              {saveMessage && (
+                <span className={`text-sm flex items-center gap-1.5 ${saveMessage.includes('خطا') ? 'text-red-400' : 'text-green-400'}`}>
+                  {saveMessage.includes('خطا') ? '!' : '✓'} {saveMessage}
+                </span>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Followers Sheet */}
+      <Sheet open={showFollowers} onOpenChange={setShowFollowers}>
+        <SheetContent side="right" className="bg-[#111111] border-[#1a1a1a] w-[340px] p-0">
+          <div className="flex flex-col h-full">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]">
+              <SheetTitle className="text-white font-semibold">دنبال‌کنندگان</SheetTitle>
+              <span className="text-xs text-gray-500 bg-[#1a1a1a] px-2.5 py-1 rounded-full">{profile.followers.length} نفر</span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3">
+              {followerUsers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16">
+                  <div className="w-14 h-14 rounded-full bg-[#1a1a1a] flex items-center justify-center mb-4">
+                    <Users className="w-6 h-6 text-gray-600" />
+                  </div>
+                  <p className="text-gray-500 text-sm">هنوز دنبال‌کننده‌ای وجود ندارد</p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {followerUsers.map((user) => (
+                    <Link
+                      key={user._id}
+                      href={`/profile/${user.username}`}
+                      onClick={() => setShowFollowers(false)}
+                      className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#1a1a1a] transition-all"
+                    >
+                      <Avatar className="w-11 h-11 ring-2 ring-[#1a1a1a]">
+                        <AvatarImage src={user.avatar} />
+                        <AvatarFallback className="bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white text-sm font-medium">
+                          {user.username[0].toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-medium text-sm truncate">{user.username}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Following Sheet */}
+      <Sheet open={showFollowing} onOpenChange={setShowFollowing}>
+        <SheetContent side="right" className="bg-[#111111] border-[#1a1a1a] w-[340px] p-0">
+          <div className="flex flex-col h-full">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]">
+              <SheetTitle className="text-white font-semibold">دنبال شده</SheetTitle>
+              <span className="text-xs text-gray-500 bg-[#1a1a1a] px-2.5 py-1 rounded-full">{profile.following.length} نفر</span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3">
+              {followingUsers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16">
+                  <div className="w-14 h-14 rounded-full bg-[#1a1a1a] flex items-center justify-center mb-4">
+                    <UserPlus className="w-6 h-6 text-gray-600" />
+                  </div>
+                  <p className="text-gray-500 text-sm">هنوز کسی را دنبال نمی‌کنید</p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {followingUsers.map((user) => (
+                    <Link
+                      key={user._id}
+                      href={`/profile/${user.username}`}
+                      onClick={() => setShowFollowing(false)}
+                      className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#1a1a1a] transition-all"
+                    >
+                      <Avatar className="w-11 h-11 ring-2 ring-[#1a1a1a]">
+                        <AvatarImage src={user.avatar} />
+                        <AvatarFallback className="bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white text-sm font-medium">
+                          {user.username[0].toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-medium text-sm truncate">{user.username}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

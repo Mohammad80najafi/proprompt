@@ -396,7 +396,7 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
               />
             ) : (
               <div className="grid grid-cols-2 gap-2 rounded-xl overflow-hidden border border-[#1a1a1a]">
-                {prompt.images.slice(0, 4).map((img, index) => (
+                {prompt.images.map((img, index) => (
                   <div
                     key={index}
                     className={`relative ${index === 0 ? 'col-span-2' : ''}`}
@@ -406,11 +406,6 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
                       alt={`${prompt.title} - تصویر ${index + 1}`}
                       className={`w-full object-cover ${index === 0 ? 'h-48 sm:h-64' : 'h-32 sm:h-40'}`}
                     />
-                    {index === 3 && prompt.images.length > 4 && (
-                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                        <span className="text-white text-xl font-bold">+{prompt.images.length - 4}</span>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
