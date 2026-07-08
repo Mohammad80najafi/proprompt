@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   try {
     await connectDB();
 
-    const { email, password } = await request.json();
+    const { email, password, rememberMe } = await request.json();
 
     if (!email || !password) {
       return NextResponse.json(
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       username: user.username,
     });
 
-    await setAuthCookie(token);
+    await setAuthCookie(token, rememberMe);
 
     return NextResponse.json({
       user: {

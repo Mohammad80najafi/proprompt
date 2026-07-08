@@ -13,6 +13,7 @@ function LoginForm() {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +23,7 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(email, password, rememberMe);
       window.location.href = redirect;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'خطا در ورود');
@@ -116,6 +117,18 @@ function LoginForm() {
                 required
                 dir="ltr"
               />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-[#333] bg-[#111] text-[#6366f1] focus:ring-[#6366f1]/50"
+                />
+                <span className="text-sm text-gray-400">مرا به خاطر بسپار</span>
+              </label>
             </div>
 
             <button
