@@ -15,6 +15,7 @@ import {
   Check,
   ArrowLeft,
 } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -208,18 +209,18 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
         </div>
 
         <div className="flex items-center gap-4 mb-8">
-          <div className="flex items-center gap-3">
-            <Avatar className="w-10 h-10">
+          <Link href={`/profile/${prompt.creatorId.username}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <Avatar className="w-10 h-10 cursor-pointer">
               <AvatarImage src={prompt.creatorId.avatar} />
               <AvatarFallback className="bg-[#6366f1] text-white">
                 {prompt.creatorId.username[0].toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <div>
-              <p className="text-sm font-medium text-white">{prompt.creatorId.username}</p>
+              <p className="text-sm font-medium text-white cursor-pointer hover:text-[#6366f1] transition-colors">{prompt.creatorId.username}</p>
               <p className="text-xs text-gray-500">{prompt.creatorId.rank}</p>
             </div>
-          </div>
+          </Link>
 
           <Separator orientation="vertical" className="h-8 bg-[#333333]" />
 
@@ -319,17 +320,17 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
                           <Badge variant="outline" className="border-[#6366f1] text-[#6366f1]">
                             نسخه {version.versionNumber}
                           </Badge>
-                          <div className="flex items-center gap-2">
+                          <Link href={`/profile/${version.authorId.username}`} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                             <Avatar className="w-6 h-6">
                               <AvatarImage src={version.authorId.avatar} />
                               <AvatarFallback className="bg-[#6366f1] text-white text-xs">
                                 {version.authorId.username[0].toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
-                            <span className="text-sm text-gray-400">
+                            <span className="text-sm text-gray-400 hover:text-[#6366f1] transition-colors cursor-pointer">
                               {version.authorId.username}
                             </span>
-                          </div>
+                          </Link>
                         </div>
                         <span className="text-xs text-gray-500 flex items-center gap-1">
                           <Clock className="w-3 h-3" />

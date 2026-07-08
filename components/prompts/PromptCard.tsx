@@ -65,15 +65,15 @@ export default function PromptCard({
             </h3>
             <p className="text-sm text-gray-400 mb-4 line-clamp-2">{description}</p>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <Link href={`/profile/${creator.username}`} className="flex items-center gap-2 hover:opacity-80 transition-opacity" onClick={(e) => e.stopPropagation()}>
                 <Avatar className="w-6 h-6">
                   <AvatarImage src={creator.avatar} />
                   <AvatarFallback className="bg-[#6366f1] text-white text-xs">
                     {creator.username[0].toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <span className="text-sm text-gray-400">{creator.username}</span>
-              </div>
+                <span className="text-sm text-gray-400 hover:text-[#6366f1] transition-colors">{creator.username}</span>
+              </Link>
               <div className="flex items-center gap-3 text-xs text-gray-500">
                 <span className="flex items-center gap-1">
                   <Heart className="w-3 h-3" />
