@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
+import { useSocket } from '@/contexts/SocketContext';
 
 interface ChangeRequest {
   _id: string;
@@ -62,6 +63,7 @@ function computeDiff(oldText: string, newText: string): DiffLine[] {
 }
 
 export default function ChangeRequestsPanel({ isOwner }: { isOwner: boolean }) {
+  const { socket } = useSocket();
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -96,6 +98,9 @@ export default function ChangeRequestsPanel({ isOwner }: { isOwner: boolean }) {
         setRequests((prev) =>
           prev.map((r) => (r._id === id ? { ...r, status: 'accepted' as const } : r))
         );
+        if (socket) {
+          socket.emit('change-request:resolved', { id, status: 'accepted' });
+        }
       }
     } catch (error) {
       console.error('Error accepting change request:', error);
@@ -117,6 +122,9 @@ export default function ChangeRequestsPanel({ isOwner }: { isOwner: boolean }) {
         setRequests((prev) =>
           prev.map((r) => (r._id === id ? { ...r, status: 'rejected' as const } : r))
         );
+        if (socket) {
+          socket.emit('change-request:resolved', { id, status: 'rejected' });
+        }
       }
     } catch (error) {
       console.error('Error rejecting change request:', error);

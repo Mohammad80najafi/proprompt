@@ -287,12 +287,19 @@ export default function MessagesPage() {
     fetchMessages(conversation.user._id);
     setMobileShowChat(true);
 
-    // Reset unread count
+    const unreadDelta = conversation.unreadCount;
+
+    // Reset unread count locally
     setConversations((prev) =>
       prev.map((c) =>
         c._id === conversation._id ? { ...c, unreadCount: 0 } : c
       )
     );
+
+    // Notify badge hook to update
+    if (unreadDelta > 0 && socket) {
+      socket.emit('message:read', { unreadDelta });
+    }
   };
 
   const handleBackToList = () => {
