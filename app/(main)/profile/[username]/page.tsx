@@ -18,6 +18,7 @@ import {
   Pencil,
   UserPlus,
   Trash2,
+  MessageSquare,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -307,24 +308,32 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               </div>
 
               {currentUser && currentUser.id !== profile._id && (
-                <Button
-                  variant={isFollowing ? 'outline' : 'default'}
-                  onClick={handleFollow}
-                  className={
-                    isFollowing
-                      ? 'border-[#333333] text-white'
-                      : 'bg-[#6366f1] hover:bg-[#5558e6] text-white'
-                  }
-                >
-                  {isFollowing ? (
-                    <>
-                      <UserCheck className="w-4 h-4 ml-2" />
-                      دنبال شده
-                    </>
-                  ) : (
-                    'دنبال کردن'
-                  )}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant={isFollowing ? 'outline' : 'default'}
+                    onClick={handleFollow}
+                    className={
+                      isFollowing
+                        ? 'border-[#333333] text-white'
+                        : 'bg-[#6366f1] hover:bg-[#5558e6] text-white'
+                    }
+                  >
+                    {isFollowing ? (
+                      <>
+                        <UserCheck className="w-4 h-4 ml-2" />
+                        دنبال شده
+                      </>
+                    ) : (
+                      'دنبال کردن'
+                    )}
+                  </Button>
+                  <Link href="/messages">
+                    <Button variant="outline" className="border-[#333333] text-white">
+                      <MessageSquare className="w-4 h-4 ml-2" />
+                      پیام
+                    </Button>
+                  </Link>
+                </div>
               )}
 
               {currentUser && currentUser.id === profile._id && (

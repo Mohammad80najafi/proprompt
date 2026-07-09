@@ -17,6 +17,7 @@ import {
   Pencil,
   ImagePlus,
   X,
+  MessageSquare,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -387,6 +388,15 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
             <span className="hidden sm:inline">اشتراک‌گذاری</span>
             <span className="sm:hidden">اشتراک</span>
           </Button>
+          {user && prompt.creatorId && user.id !== prompt.creatorId._id && (
+            <Link href="/messages">
+              <Button variant="outline" className="flex-1 sm:flex-none border-[#333333] text-white">
+                <MessageSquare className="w-4 h-4 ml-2" />
+                <span className="hidden sm:inline">پیام</span>
+                <span className="sm:hidden">چت</span>
+              </Button>
+            </Link>
+          )}
           {user && prompt.creatorId && user.id === prompt.creatorId._id && (
             <Button
               variant="outline"

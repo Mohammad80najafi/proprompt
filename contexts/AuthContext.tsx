@@ -16,6 +16,7 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
+  token: string | null;
   loading: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   register: (username: string, email: string, password: string, avatar?: string) => Promise<void>;
@@ -27,6 +28,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
@@ -35,11 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         const data = await response.json();
         setUser(data.user);
+        if (data.token) setToken(data.token);
       } else {
         setUser(null);
+        setToken(null);
       }
     } catch {
       setUser(null);
+      setToken(null);
     }
   }, []);
 
@@ -59,8 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(data.error || 'خطا در ورود');
     }
 
-    // Set user immediately from response
     setUser(data.user);
+    setToken(data.token);
   };
 
   const register = async (username: string, email: string, password: string, avatar?: string) => {
@@ -76,15 +81,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setUser(data.user);
+    setToken(data.token);
   };
 
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     setUser(null);
+    setToken(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

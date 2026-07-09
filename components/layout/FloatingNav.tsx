@@ -57,7 +57,7 @@ export default function FloatingNav() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90]"
           />
         )}
       </AnimatePresence>
@@ -70,7 +70,7 @@ export default function FloatingNav() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-24 left-4 z-50 w-72 bg-[#111111] border border-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden"
+            className="fixed bottom-24 left-4 z-[95] w-72 bg-[#111111] border border-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden"
           >
             {/* Search */}
             <div className="p-4 border-b border-[#1a1a1a]">
@@ -200,7 +200,7 @@ export default function FloatingNav() {
         onClick={() => setIsOpen(!isOpen)}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        className="fixed bottom-6 left-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white shadow-lg shadow-[#6366f1]/25 flex items-center justify-center transition-shadow hover:shadow-xl hover:shadow-[#6366f1]/30"
+        className="fixed bottom-6 left-6 z-[100] w-14 h-14 rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white shadow-lg shadow-[#6366f1]/25 flex items-center justify-center transition-shadow hover:shadow-xl hover:shadow-[#6366f1]/30"
       >
         <motion.div
           animate={{ rotate: isOpen ? 45 : 0 }}

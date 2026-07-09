@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/models/User';
-import { getUserFromToken } from '@/lib/jwt';
+import { getUserFromToken, getTokenFromCookie } from '@/lib/jwt';
 
 export async function GET() {
   try {
@@ -23,6 +23,8 @@ export async function GET() {
       );
     }
 
+    const token = await getTokenFromCookie();
+
     return NextResponse.json({
       user: {
         id: user._id,
@@ -35,6 +37,7 @@ export async function GET() {
         followersCount: user.followers.length,
         followingCount: user.following.length,
       },
+      token,
     });
   } catch (error) {
     console.error('Get user error:', error);

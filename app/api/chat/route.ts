@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import Message from '@/models/Message';
 import User from '@/models/User';
@@ -16,12 +17,14 @@ export async function GET() {
 
     await connectDB();
 
+    const userId = new mongoose.Types.ObjectId(user.userId);
+
     const conversations = await Message.aggregate([
       {
         $match: {
           $or: [
-            { senderId: user.userId },
-            { receiverId: user.userId },
+            { senderId: userId },
+            { receiverId: userId },
           ],
         },
       },
@@ -32,7 +35,7 @@ export async function GET() {
         $group: {
           _id: {
             $cond: [
-              { $eq: ['$senderId', user.userId] },
+              { $eq: ['$senderId', userId] },
               '$receiverId',
               '$senderId',
             ],
@@ -43,7 +46,7 @@ export async function GET() {
               $cond: [
                 {
                   $and: [
-                    { $eq: ['$receiverId', user.userId] },
+                    { $eq: ['$receiverId', userId] },
                     { $eq: ['$read', false] },
                   ],
                 },
