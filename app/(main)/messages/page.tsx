@@ -393,12 +393,12 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="h-[calc(100%-2rem)] sm:h-[calc(100%-3rem)] overflow-hidden">
+    <div className="h-[calc(100%-2rem)] sm:h-[calc(100%-3rem)] overflow-hidden pb-safe">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="h-full flex rounded-2xl overflow-hidden border border-white/[0.06] bg-[#0a0a0a]"
+        className="h-full flex sm:rounded-2xl overflow-hidden border border-white/[0.06] bg-[#0a0a0a]"
       >
         {/* ═══ CHAT AREA (LEFT in RTL) ═══ */}
         <div
@@ -409,16 +409,16 @@ export default function MessagesPage() {
           {selectedConversation ? (
             <>
               {/* Chat Header */}
-              <div className="h-16 border-b border-white/[0.06] flex items-center gap-3 px-4 bg-[#111111]/30 backdrop-blur-sm flex-shrink-0">
+              <div className="h-14 sm:h-16 border-b border-white/[0.06] flex items-center gap-2 sm:gap-3 px-3 sm:px-4 bg-[#111111]/30 backdrop-blur-sm flex-shrink-0">
                 <button
                   onClick={handleBackToList}
-                  className="sm:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+                  className="sm:hidden p-2 -mr-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] transition-colors"
                 >
                   <ArrowRight className="w-5 h-5" />
                 </button>
 
-                <div className="relative">
-                  <Avatar className="w-10 h-10">
+                <div className="relative flex-shrink-0">
+                  <Avatar className="w-9 h-9 sm:w-10 sm:h-10">
                     <AvatarImage src={selectedConversation.user.avatar} />
                     <AvatarFallback className="bg-[#6366f1] text-white text-sm font-bold">
                       {selectedConversation.user.username[0].toUpperCase()}
@@ -449,7 +449,7 @@ export default function MessagesPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="hidden sm:flex items-center gap-1">
                   <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] ${connected ? 'text-emerald-400 bg-emerald-400/10' : 'text-red-400 bg-red-400/10'}`}>
                     {connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
                     {connected ? 'زنده' : 'قطع'}
@@ -464,11 +464,16 @@ export default function MessagesPage() {
                     <MoreVertical className="w-4 h-4" />
                   </button>
                 </div>
+
+                {/* Mobile: simple more button */}
+                <button className="sm:hidden p-2 rounded-lg text-gray-500 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] transition-colors">
+                  <MoreVertical className="w-5 h-5" />
+                </button>
               </div>
 
               {/* Messages */}
-              <ScrollArea className="flex-1 p-4 sm:p-6">
-                <div className="max-w-3xl mx-auto space-y-6">
+              <ScrollArea className="flex-1 min-h-0 overflow-hidden p-3 sm:p-6">
+                <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6">
                   {messageGroups.map((group) => (
                     <div key={group.date}>
                       <div className="flex items-center gap-4 mb-4">
@@ -518,7 +523,7 @@ export default function MessagesPage() {
 
                                 <div>
                                   <div
-                                    className={`px-4 py-2.5 rounded-2xl ${
+                                    className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl ${
                                       isOwn
                                         ? 'bg-[#6366f1] text-white rounded-br-md'
                                         : 'bg-white/[0.06] text-gray-200 rounded-bl-md border border-white/[0.04]'
@@ -575,14 +580,14 @@ export default function MessagesPage() {
               </ScrollArea>
 
               {/* Input area */}
-              <div className="p-4 border-t border-white/[0.06] bg-[#111111]/20 backdrop-blur-sm flex-shrink-0">
+              <div className="p-3 sm:p-4 border-t border-white/[0.06] bg-[#111111]/20 backdrop-blur-sm flex-shrink-0">
                 <form
                   onSubmit={handleSendMessage}
-                  className="max-w-3xl mx-auto flex items-end gap-3"
+                  className="max-w-3xl mx-auto flex items-end gap-2 sm:gap-3"
                 >
                   <button
                     type="button"
-                    className="p-2.5 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors flex-shrink-0"
+                    className="hidden sm:block p-2.5 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors flex-shrink-0"
                   >
                     <Paperclip className="w-5 h-5" />
                   </button>
@@ -591,13 +596,13 @@ export default function MessagesPage() {
                     <Input
                       value={newMessage}
                       onChange={handleInputChange}
-                      placeholder="پیام خود را بنویسید..."
+                      placeholder="پیام..."
                       disabled={sending}
-                      className="bg-white/[0.04] border-white/[0.06] text-white text-sm placeholder:text-gray-600 rounded-xl pr-4 pl-12 py-3 focus:border-[#6366f1]/30 focus:ring-[#6366f1]/10"
+                      className="bg-white/[0.04] border-white/[0.06] text-white text-sm placeholder:text-gray-600 rounded-2xl sm:rounded-xl pr-4 pl-10 sm:pl-12 py-2.5 sm:py-3 focus:border-[#6366f1]/30 focus:ring-[#6366f1]/10"
                     />
                     <button
                       type="button"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-300 transition-colors"
+                      className="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-300 transition-colors"
                     >
                       <Smile className="w-4 h-4" />
                     </button>
@@ -606,7 +611,7 @@ export default function MessagesPage() {
                   <Button
                     type="submit"
                     disabled={!newMessage.trim() || sending}
-                    className={`p-2.5 rounded-xl flex-shrink-0 transition-all duration-200 ${
+                    className={`p-2.5 sm:p-2.5 rounded-xl sm:rounded-xl flex-shrink-0 transition-all duration-200 ${
                       newMessage.trim()
                         ? 'bg-[#6366f1] hover:bg-[#5558e6] text-white shadow-lg shadow-[#6366f1]/20'
                         : 'bg-white/[0.04] text-gray-600'
@@ -622,7 +627,7 @@ export default function MessagesPage() {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 hidden sm:flex items-center justify-center">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -643,13 +648,13 @@ export default function MessagesPage() {
 
         {/* ═══ SIDEBAR — Conversations (RIGHT in RTL) ═══ */}
         <div
-          className={`w-full sm:w-80 lg:w-[340px] border-r border-white/[0.06] bg-[#111111]/50 backdrop-blur-sm flex flex-col flex-shrink-0 ${
+          className={`w-full sm:w-80 lg:w-[340px] border-white/[0.06] bg-[#111111]/50 backdrop-blur-sm flex flex-col flex-shrink-0 sm:border-r ${
             mobileShowChat ? 'hidden sm:flex' : 'flex'
           }`}
         >
           {/* Header */}
-          <div className="p-4 pb-3">
-            <div className="flex items-center justify-between mb-4">
+          <div className="p-3 sm:p-4 pb-2 sm:pb-3">
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
               <h1 className="text-lg font-bold text-white">پیام‌ها</h1>
               <div className="flex items-center gap-2">
                 <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] ${connected ? 'text-emerald-400 bg-emerald-400/10' : 'text-red-400 bg-red-400/10'}`}>
@@ -707,7 +712,7 @@ export default function MessagesPage() {
               </div>
 
               {/* Conversations list */}
-              <ScrollArea className="flex-1">
+              <ScrollArea className="flex-1 min-h-0 overflow-hidden">
                 {filteredConversations.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 px-4">
                     <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mb-4">
@@ -731,14 +736,14 @@ export default function MessagesPage() {
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: i * 0.03 }}
                           onClick={() => handleSelectConversation(conversation)}
-                          className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all duration-200 mb-0.5 ${
+                          className={`w-full flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl transition-all duration-200 mb-0.5 ${
                             isSelected
                               ? 'bg-[#6366f1]/10 border border-[#6366f1]/20'
-                              : 'hover:bg-white/[0.03] border border-transparent'
+                              : 'hover:bg-white/[0.03] border border-transparent active:bg-white/[0.06]'
                           }`}
                         >
                           <div className="relative flex-shrink-0">
-                            <Avatar className="w-11 h-11">
+                            <Avatar className="w-10 h-10 sm:w-11 sm:h-11">
                               <AvatarImage src={conversation.user.avatar} />
                               <AvatarFallback
                                 className={`text-sm font-bold ${
@@ -794,7 +799,7 @@ export default function MessagesPage() {
               </ScrollArea>
             </>
           ) : (
-            <ScrollArea className="flex-1">
+            <ScrollArea className="flex-1 min-h-0 overflow-hidden">
               <div className="p-3">
                 <ChangeRequestsPanel isOwner={true} />
               </div>

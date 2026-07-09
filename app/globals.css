@@ -125,3 +125,15 @@
   background-color: rgba(99, 102, 241, 0.3);
   color: white;
 }
+
+/* Safe area for mobile devices with notch/home indicator */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Improve touch targets on mobile */
+@media (max-width: 639px) {
+  button, a, [role="button"] {
+    min-height: 44px;
+  }
+}
