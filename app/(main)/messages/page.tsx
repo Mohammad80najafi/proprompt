@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useRef, useCallback } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   MessageSquare,
   Send,
@@ -19,14 +19,14 @@ import {
   Wifi,
   WifiOff,
   Loader2,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { useAuth } from '@/contexts/AuthContext';
-import { useSocket } from '@/contexts/SocketContext';
-import ChangeRequestsPanel from '@/components/common/ChangeRequestsPanel';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSocket } from "@/contexts/SocketContext";
+import ChangeRequestsPanel from "@/components/common/ChangeRequestsPanel";
 
 interface Conversation {
   _id: string;
@@ -62,7 +62,7 @@ interface Message {
 
 function formatTime(dateStr: string) {
   const d = new Date(dateStr);
-  return d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
 }
 
 function formatDate(dateStr: string) {
@@ -74,16 +74,16 @@ function formatDate(dateStr: string) {
   if (diff < dayMs && now.getDate() === d.getDate()) {
     return formatTime(dateStr);
   }
-  if (diff < dayMs * 2) return 'دیروز';
+  if (diff < dayMs * 2) return "دیروز";
   if (diff < dayMs * 7) {
-    return d.toLocaleDateString('fa-IR', { weekday: 'short' });
+    return d.toLocaleDateString("fa-IR", { weekday: "short" });
   }
-  return d.toLocaleDateString('fa-IR', { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString("fa-IR", { month: "short", day: "numeric" });
 }
 
 function groupMessagesByDate(messages: Message[]) {
   const groups: { date: string; messages: Message[] }[] = [];
-  let currentDate = '';
+  let currentDate = "";
 
   messages.forEach((msg) => {
     const d = new Date(msg.createdAt);
@@ -97,9 +97,12 @@ function groupMessagesByDate(messages: Message[]) {
       yesterday.setDate(yesterday.getDate() - 1);
       const isYesterday = d.toDateString() === yesterday.toDateString();
 
-      let label = d.toLocaleDateString('fa-IR', { month: 'long', day: 'numeric' });
-      if (isToday) label = 'امروز';
-      if (isYesterday) label = 'دیروز';
+      let label = d.toLocaleDateString("fa-IR", {
+        month: "long",
+        day: "numeric",
+      });
+      if (isToday) label = "امروز";
+      if (isYesterday) label = "دیروز";
 
       groups.push({ date: label, messages: [] });
     }
@@ -115,14 +118,17 @@ export default function MessagesPage() {
   const { user, loading: authLoading } = useAuth();
   const { socket, connected, onlineUsers } = useSocket();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [selectedConversation, setSelectedConversation] =
+    useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [newMessage, setNewMessage] = useState('');
+  const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [activeTab, setActiveTab] = useState<'messages' | 'change-requests'>('messages');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<"messages" | "change-requests">(
+    "messages",
+  );
+  const [searchQuery, setSearchQuery] = useState("");
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -146,7 +152,7 @@ export default function MessagesPage() {
   }, [user]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   // Socket.io real-time listeners — stable, only depends on socket and user
@@ -169,12 +175,12 @@ export default function MessagesPage() {
           senderId: {
             _id: data.senderId,
             username: data.senderUsername,
-            avatar: '',
+            avatar: "",
           },
           receiverId: {
             _id: user.id,
             username: user.username,
-            avatar: user.avatar || '',
+            avatar: user.avatar || "",
           },
           content: data.content,
           createdAt: data.createdAt,
@@ -187,7 +193,12 @@ export default function MessagesPage() {
       }
 
       // Always update conversation list
-      updateConversationLastMessage(data.senderId, data.content, data.createdAt, false);
+      updateConversationLastMessage(
+        data.senderId,
+        data.content,
+        data.createdAt,
+        false,
+      );
     };
 
     const handleSentMessage = (data: {
@@ -198,7 +209,12 @@ export default function MessagesPage() {
     }) => {
       const currentConv = selectedConversationRef.current;
       if (currentConv && data.receiverId === currentConv.user._id) {
-        updateConversationLastMessage(data.receiverId, data.content, data.createdAt, true);
+        updateConversationLastMessage(
+          data.receiverId,
+          data.content,
+          data.createdAt,
+          true,
+        );
       }
     };
 
@@ -214,16 +230,16 @@ export default function MessagesPage() {
       });
     };
 
-    socket.on('message:new', handleNewMessage);
-    socket.on('message:sent', handleSentMessage);
-    socket.on('typing:start', handleTypingStart);
-    socket.on('typing:stop', handleTypingStop);
+    socket.on("message:new", handleNewMessage);
+    socket.on("message:sent", handleSentMessage);
+    socket.on("typing:start", handleTypingStart);
+    socket.on("typing:stop", handleTypingStop);
 
     return () => {
-      socket.off('message:new', handleNewMessage);
-      socket.off('message:sent', handleSentMessage);
-      socket.off('typing:start', handleTypingStart);
-      socket.off('typing:stop', handleTypingStop);
+      socket.off("message:new", handleNewMessage);
+      socket.off("message:sent", handleSentMessage);
+      socket.off("typing:start", handleTypingStart);
+      socket.off("typing:stop", handleTypingStop);
     };
   }, [socket, user]);
 
@@ -231,7 +247,7 @@ export default function MessagesPage() {
     userId: string,
     content: string,
     createdAt: string,
-    isOwn: boolean
+    isOwn: boolean,
   ) => {
     setConversations((prev) => {
       const currentConv = selectedConversationRef.current;
@@ -239,8 +255,16 @@ export default function MessagesPage() {
         if (c.user._id === userId) {
           return {
             ...c,
-            lastMessage: { content, createdAt, senderId: isOwn ? user!.id : userId },
-            unreadCount: isOwn ? c.unreadCount : (currentConv?.user._id === userId ? 0 : c.unreadCount + 1),
+            lastMessage: {
+              content,
+              createdAt,
+              senderId: isOwn ? user!.id : userId,
+            },
+            unreadCount: isOwn
+              ? c.unreadCount
+              : currentConv?.user._id === userId
+                ? 0
+                : c.unreadCount + 1,
           };
         }
         return c;
@@ -262,11 +286,11 @@ export default function MessagesPage() {
 
   const fetchConversations = async () => {
     try {
-      const response = await fetch('/api/chat');
+      const response = await fetch("/api/chat");
       const data = await response.json();
       setConversations(data.conversations || []);
     } catch (error) {
-      console.error('Error fetching conversations:', error);
+      console.error("Error fetching conversations:", error);
     } finally {
       setLoading(false);
     }
@@ -278,7 +302,7 @@ export default function MessagesPage() {
       const data = await response.json();
       setMessages(data.messages || []);
     } catch (error) {
-      console.error('Error fetching messages:', error);
+      console.error("Error fetching messages:", error);
     }
   };
 
@@ -292,13 +316,13 @@ export default function MessagesPage() {
     // Reset unread count locally
     setConversations((prev) =>
       prev.map((c) =>
-        c._id === conversation._id ? { ...c, unreadCount: 0 } : c
-      )
+        c._id === conversation._id ? { ...c, unreadCount: 0 } : c,
+      ),
     );
 
     // Notify badge hook to update
     if (unreadDelta > 0 && socket) {
-      socket.emit('message:read', { unreadDelta });
+      socket.emit("message:read", { unreadDelta });
     }
   };
 
@@ -311,18 +335,18 @@ export default function MessagesPage() {
     if (!newMessage.trim() || !selectedConversation || sending) return;
 
     const content = newMessage.trim();
-    setNewMessage('');
+    setNewMessage("");
     setSending(true);
 
     // Stop typing
     if (socket && selectedConversation) {
-      socket.emit('typing:stop', { receiverId: selectedConversation.user._id });
+      socket.emit("typing:stop", { receiverId: selectedConversation.user._id });
     }
 
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           receiverId: selectedConversation.user._id,
           content,
@@ -335,7 +359,7 @@ export default function MessagesPage() {
 
         // Emit via socket for real-time
         if (socket) {
-          socket.emit('message:send', {
+          socket.emit("message:send", {
             receiverId: selectedConversation.user._id,
             content,
           });
@@ -346,11 +370,11 @@ export default function MessagesPage() {
           selectedConversation.user._id,
           content,
           data.message.createdAt,
-          true
+          true,
         );
       }
     } catch (error) {
-      console.error('Error sending message:', error);
+      console.error("Error sending message:", error);
       setNewMessage(content); // Restore on error
     } finally {
       setSending(false);
@@ -360,7 +384,9 @@ export default function MessagesPage() {
   const handleTyping = useCallback(() => {
     if (!socket || !selectedConversationRef.current) return;
 
-    socket.emit('typing:start', { receiverId: selectedConversationRef.current.user._id });
+    socket.emit("typing:start", {
+      receiverId: selectedConversationRef.current.user._id,
+    });
 
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
@@ -368,7 +394,9 @@ export default function MessagesPage() {
 
     typingTimeoutRef.current = setTimeout(() => {
       if (selectedConversationRef.current) {
-        socket.emit('typing:stop', { receiverId: selectedConversationRef.current.user._id });
+        socket.emit("typing:stop", {
+          receiverId: selectedConversationRef.current.user._id,
+        });
       }
     }, 2000);
   }, [socket]);
@@ -381,12 +409,16 @@ export default function MessagesPage() {
   const filteredConversations = conversations.filter(
     (c) =>
       c.user.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.lastMessage.content.toLowerCase().includes(searchQuery.toLowerCase())
+      c.lastMessage.content.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const messageGroups = groupMessagesByDate(messages);
-  const isOtherOnline = selectedConversation ? onlineUsers.has(selectedConversation.user._id) : false;
-  const isOtherTyping = selectedConversation ? typingUsers.has(selectedConversation.user._id) : false;
+  const isOtherOnline = selectedConversation
+    ? onlineUsers.has(selectedConversation.user._id)
+    : false;
+  const isOtherTyping = selectedConversation
+    ? typingUsers.has(selectedConversation.user._id)
+    : false;
 
   if (authLoading || loading) {
     return (
@@ -405,22 +437,19 @@ export default function MessagesPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="h-full flex sm:rounded-2xl overflow-hidden border border-white/[0.06] bg-[#0a0a0a]"
-      >
+        className="h-full flex sm:rounded-2xl overflow-hidden border border-white/[0.06] bg-[#0a0a0a]">
         {/* ═══ CHAT AREA (LEFT in RTL) ═══ */}
         <div
           className={`flex-1 flex flex-col bg-[#0a0a0a] min-w-0 overflow-hidden ${
-            mobileShowChat ? 'flex' : 'hidden sm:flex'
-          }`}
-        >
+            mobileShowChat ? "flex" : "hidden sm:flex"
+          }`}>
           {selectedConversation ? (
             <>
               {/* Chat Header */}
               <div className="h-14 sm:h-16 border-b border-white/[0.06] flex items-center gap-2 sm:gap-3 px-3 sm:px-4 bg-[#111111]/30 backdrop-blur-sm flex-shrink-0">
                 <button
                   onClick={handleBackToList}
-                  className="sm:hidden p-2 -mr-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] transition-colors"
-                >
+                  className="sm:hidden p-2 -mr-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] transition-colors">
                   <ArrowRight className="w-5 h-5" />
                 </button>
 
@@ -442,24 +471,30 @@ export default function MessagesPage() {
                   <p className="text-sm font-semibold text-white truncate">
                     {selectedConversation.user.username}
                   </p>
-                  <p className={`text-[11px] ${isOtherOnline ? 'text-emerald-400' : 'text-gray-500'}`}>
+                  <p
+                    className={`text-[11px] ${isOtherOnline ? "text-emerald-400" : "text-gray-500"}`}>
                     {isOtherTyping ? (
                       <span className="flex items-center gap-1">
                         <Loader2 className="w-3 h-3 animate-spin" />
                         در حال تایپ...
                       </span>
                     ) : isOtherOnline ? (
-                      'آنلاین'
+                      "آنلاین"
                     ) : (
-                      'آفلاین'
+                      "آفلاین"
                     )}
                   </p>
                 </div>
 
                 <div className="hidden sm:flex items-center gap-1">
-                  <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] ${connected ? 'text-emerald-400 bg-emerald-400/10' : 'text-red-400 bg-red-400/10'}`}>
-                    {connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-                    {connected ? 'زنده' : 'قطع'}
+                  <div
+                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] ${connected ? "text-emerald-400 bg-emerald-400/10" : "text-red-400 bg-red-400/10"}`}>
+                    {connected ? (
+                      <Wifi className="w-3 h-3" />
+                    ) : (
+                      <WifiOff className="w-3 h-3" />
+                    )}
+                    {connected ? "زنده" : "قطع"}
                   </div>
                   <button className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-white/[0.05] transition-colors">
                     <Phone className="w-4 h-4" />
@@ -496,7 +531,8 @@ export default function MessagesPage() {
                           const isOwn = message.senderId._id === user?.id;
                           const isLast =
                             idx === group.messages.length - 1 ||
-                            group.messages[idx + 1]?.senderId._id !== message.senderId._id;
+                            group.messages[idx + 1]?.senderId._id !==
+                              message.senderId._id;
 
                           return (
                             <motion.div
@@ -504,24 +540,31 @@ export default function MessagesPage() {
                               initial={{ opacity: 0, y: 8 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.2 }}
-                              className={`flex ${isOwn ? 'justify-start' : 'justify-end'}`}
-                            >
+                              className={`flex ${isOwn ? "justify-start" : "justify-end"}`}>
                               <div
                                 className={`flex items-end gap-2 max-w-[75%] ${
-                                  isOwn ? 'flex-row-reverse' : ''
-                                }`}
-                              >
+                                  isOwn ? "flex-row-reverse" : ""
+                                }`}>
                                 {isLast ? (
                                   <Avatar className="w-7 h-7 flex-shrink-0 mb-5">
                                     <AvatarImage
-                                      src={isOwn ? user?.avatar : selectedConversation.user.avatar}
+                                      src={
+                                        isOwn
+                                          ? user?.avatar
+                                          : selectedConversation.user.avatar
+                                      }
                                     />
                                     <AvatarFallback
                                       className={`text-[10px] font-bold ${
-                                        isOwn ? 'bg-[#6366f1] text-white' : 'bg-white/[0.06] text-gray-400'
-                                      }`}
-                                    >
-                                      {(isOwn ? user?.username : selectedConversation.user.username)?.[0]?.toUpperCase() || '?'}
+                                        isOwn
+                                          ? "bg-[#6366f1] text-white"
+                                          : "bg-white/[0.06] text-gray-400"
+                                      }`}>
+                                      {(isOwn
+                                        ? user?.username
+                                        : selectedConversation.user
+                                            .username)?.[0]?.toUpperCase() ||
+                                        "?"}
                                     </AvatarFallback>
                                   </Avatar>
                                 ) : (
@@ -532,10 +575,9 @@ export default function MessagesPage() {
                                   <div
                                     className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl ${
                                       isOwn
-                                        ? 'bg-[#6366f1] text-white rounded-br-md'
-                                        : 'bg-white/[0.06] text-gray-200 rounded-bl-md border border-white/[0.04]'
-                                    }`}
-                                  >
+                                        ? "bg-[#6366f1] text-white rounded-br-md"
+                                        : "bg-white/[0.06] text-gray-200 rounded-bl-md border border-white/[0.04]"
+                                    }`}>
                                     <p className="text-[13px] leading-relaxed whitespace-pre-wrap">
                                       {message.content}
                                     </p>
@@ -543,9 +585,10 @@ export default function MessagesPage() {
                                   {isLast && (
                                     <div
                                       className={`flex items-center gap-1.5 mt-1 ${
-                                        isOwn ? 'justify-start pl-1' : 'justify-end pr-1'
-                                      }`}
-                                    >
+                                        isOwn
+                                          ? "justify-start pl-1"
+                                          : "justify-end pr-1"
+                                      }`}>
                                       <span className="text-[10px] text-gray-600">
                                         {formatTime(message.createdAt)}
                                       </span>
@@ -568,14 +611,22 @@ export default function MessagesPage() {
                     <motion.div
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="flex justify-end"
-                    >
+                      className="flex justify-end">
                       <div className="flex items-end gap-2">
                         <div className="bg-white/[0.06] border border-white/[0.04] rounded-2xl rounded-bl-md px-4 py-3">
                           <div className="flex gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"
+                              style={{ animationDelay: "0ms" }}
+                            />
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"
+                              style={{ animationDelay: "150ms" }}
+                            />
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"
+                              style={{ animationDelay: "300ms" }}
+                            />
                           </div>
                         </div>
                       </div>
@@ -590,12 +641,10 @@ export default function MessagesPage() {
               <div className="p-3 sm:p-4 border-t border-white/[0.06] bg-[#111111]/20 backdrop-blur-sm flex-shrink-0">
                 <form
                   onSubmit={handleSendMessage}
-                  className="max-w-3xl mx-auto flex items-end gap-2 sm:gap-3"
-                >
+                  className="max-w-3xl mx-auto flex items-end gap-2 sm:gap-3">
                   <button
                     type="button"
-                    className="hidden sm:block p-2.5 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors flex-shrink-0"
-                  >
+                    className="hidden sm:block p-2.5 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors flex-shrink-0">
                     <Paperclip className="w-5 h-5" />
                   </button>
 
@@ -609,8 +658,7 @@ export default function MessagesPage() {
                     />
                     <button
                       type="button"
-                      className="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-300 transition-colors"
-                    >
+                      className="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-300 transition-colors">
                       <Smile className="w-4 h-4" />
                     </button>
                   </div>
@@ -620,10 +668,9 @@ export default function MessagesPage() {
                     disabled={!newMessage.trim() || sending}
                     className={`p-2.5 sm:p-2.5 rounded-xl sm:rounded-xl flex-shrink-0 transition-all duration-200 ${
                       newMessage.trim()
-                        ? 'bg-[#6366f1] hover:bg-[#5558e6] text-white shadow-lg shadow-[#6366f1]/20'
-                        : 'bg-white/[0.04] text-gray-600'
-                    }`}
-                  >
+                        ? "bg-[#6366f1] hover:bg-[#5558e6] text-white shadow-lg shadow-[#6366f1]/20"
+                        : "bg-white/[0.04] text-gray-600"
+                    }`}>
                     {sending ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
@@ -639,14 +686,16 @@ export default function MessagesPage() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5 }}
-                className="text-center"
-              >
+                className="text-center">
                 <div className="w-20 h-20 rounded-3xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mx-auto mb-6">
                   <MessageSquare className="w-9 h-9 text-gray-600" />
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2">پیام‌رسان ProPrompt</h3>
+                <h3 className="text-xl font-bold text-white mb-2">
+                  پیام‌رسان ProPrompt
+                </h3>
                 <p className="text-sm text-gray-500 max-w-xs mx-auto leading-relaxed">
-                  یک مکالمه را از لیست سمت راست انتخاب کنید یا مکالمه جدیدی از پروفایل کاربران شروع کنید
+                  یک مکالمه را از لیست سمت راست انتخاب کنید یا مکالمه جدیدی از
+                  پروفایل کاربران شروع کنید
                 </p>
               </motion.div>
             </div>
@@ -656,54 +705,40 @@ export default function MessagesPage() {
         {/* ═══ SIDEBAR — Conversations (RIGHT in RTL) ═══ */}
         <div
           className={`w-full sm:w-80 lg:w-[340px] border-white/[0.06] bg-[#111111]/50 backdrop-blur-sm flex flex-col flex-shrink-0 sm:border-r ${
-            mobileShowChat ? 'hidden sm:flex' : 'flex'
-          }`}
-        >
+            mobileShowChat ? "hidden sm:flex" : "flex"
+          }`}>
           {/* Header */}
           <div className="p-3 sm:p-4 pb-2 sm:pb-3">
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <h1 className="text-lg font-bold text-white">پیام‌ها</h1>
-              <div className="flex items-center gap-2">
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] ${connected ? 'text-emerald-400 bg-emerald-400/10' : 'text-red-400 bg-red-400/10'}`}>
-                  <div className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-red-400'}`} />
-                  {connected ? 'متصل' : 'قطع'}
-                </div>
-                {conversations.some((c) => c.unreadCount > 0) && (
-                  <span className="text-xs text-[#6366f1] font-medium">
-                    {conversations.reduce((acc, c) => acc + c.unreadCount, 0)} جدید
-                  </span>
-                )}
-              </div>
             </div>
 
             {/* Tabs */}
             <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
               <button
-                onClick={() => setActiveTab('messages')}
+                onClick={() => setActiveTab("messages")}
                 className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'messages'
-                    ? 'bg-[#6366f1]/15 text-[#6366f1] shadow-sm'
-                    : 'text-gray-500 hover:text-gray-300'
-                }`}
-              >
+                  activeTab === "messages"
+                    ? "bg-[#6366f1]/15 text-[#6366f1] shadow-sm"
+                    : "text-gray-500 hover:text-gray-300"
+                }`}>
                 <MessageSquare className="w-3.5 h-3.5" />
                 پیام‌ها
               </button>
               <button
-                onClick={() => setActiveTab('change-requests')}
+                onClick={() => setActiveTab("change-requests")}
                 className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'change-requests'
-                    ? 'bg-[#6366f1]/15 text-[#6366f1] shadow-sm'
-                    : 'text-gray-500 hover:text-gray-300'
-                }`}
-              >
+                  activeTab === "change-requests"
+                    ? "bg-[#6366f1]/15 text-[#6366f1] shadow-sm"
+                    : "text-gray-500 hover:text-gray-300"
+                }`}>
                 <GitFork className="w-3.5 h-3.5" />
                 درخواست تغییرات
               </button>
             </div>
           </div>
 
-          {activeTab === 'messages' ? (
+          {activeTab === "messages" ? (
             <>
               {/* Search */}
               <div className="px-4 pb-3">
@@ -726,13 +761,16 @@ export default function MessagesPage() {
                       <Inbox className="w-6 h-6 text-gray-600" />
                     </div>
                     <p className="text-sm text-gray-500 text-center">
-                      {searchQuery ? 'نتیجه‌ای یافت نشد' : 'هنوز مکالمه‌ای ندارید'}
+                      {searchQuery
+                        ? "نتیجه‌ای یافت نشد"
+                        : "هنوز مکالمه‌ای ندارید"}
                     </p>
                   </div>
                 ) : (
                   <div className="px-2 pb-2">
                     {filteredConversations.map((conversation, i) => {
-                      const isSelected = selectedConversation?._id === conversation._id;
+                      const isSelected =
+                        selectedConversation?._id === conversation._id;
                       const hasUnread = conversation.unreadCount > 0;
                       const isOnline = onlineUsers.has(conversation.user._id);
 
@@ -745,18 +783,18 @@ export default function MessagesPage() {
                           onClick={() => handleSelectConversation(conversation)}
                           className={`w-full flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl transition-all duration-200 mb-0.5 ${
                             isSelected
-                              ? 'bg-[#6366f1]/10 border border-[#6366f1]/20'
-                              : 'hover:bg-white/[0.03] border border-transparent active:bg-white/[0.06]'
-                          }`}
-                        >
+                              ? "bg-[#6366f1]/10 border border-[#6366f1]/20"
+                              : "hover:bg-white/[0.03] border border-transparent active:bg-white/[0.06]"
+                          }`}>
                           <div className="relative flex-shrink-0">
                             <Avatar className="w-10 h-10 sm:w-11 sm:h-11">
                               <AvatarImage src={conversation.user.avatar} />
                               <AvatarFallback
                                 className={`text-sm font-bold ${
-                                  isSelected ? 'bg-[#6366f1] text-white' : 'bg-white/[0.06] text-gray-400'
-                                }`}
-                              >
+                                  isSelected
+                                    ? "bg-[#6366f1] text-white"
+                                    : "bg-white/[0.06] text-gray-400"
+                                }`}>
                                 {conversation.user.username[0].toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
@@ -771,9 +809,8 @@ export default function MessagesPage() {
                             <div className="flex items-center justify-between mb-0.5">
                               <p
                                 className={`text-sm font-semibold truncate ${
-                                  hasUnread ? 'text-white' : 'text-gray-300'
-                                }`}
-                              >
+                                  hasUnread ? "text-white" : "text-gray-300"
+                                }`}>
                                 {conversation.user.username}
                               </p>
                               <span className="text-[11px] text-gray-600 flex-shrink-0 mr-2">
@@ -783,10 +820,10 @@ export default function MessagesPage() {
                             <div className="flex items-center gap-2">
                               <p
                                 className={`text-xs truncate flex-1 ${
-                                  hasUnread ? 'text-gray-400' : 'text-gray-600'
-                                }`}
-                              >
-                                {conversation.lastMessage.senderId === user?.id && (
+                                  hasUnread ? "text-gray-400" : "text-gray-600"
+                                }`}>
+                                {conversation.lastMessage.senderId ===
+                                  user?.id && (
                                   <span className="text-gray-600">شما: </span>
                                 )}
                                 {conversation.lastMessage.content}

@@ -228,9 +228,7 @@ export default function FloatingNav() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 5 }}
               transition={{ duration: 0.2 }}
-              className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-1 rounded-lg bg-[#111111] border border-[#1a1a1a] text-[10px] text-gray-400 font-medium shadow-lg">
-              {uniqueUsersCount} کاربر درخواست دارد
-            </motion.div>
+              className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-1 rounded-lg bg-[#111111] border border-[#1a1a1a] text-[10px] text-gray-400 font-medium shadow-lg"></motion.div>
           )}
         </AnimatePresence>
       </div>
