@@ -134,7 +134,6 @@ export default function MessagesPage() {
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const selectedConversationRef = useRef<Conversation | null>(null);
 
-  // Keep ref in sync with state
   useEffect(() => {
     selectedConversationRef.current = selectedConversation;
   }, [selectedConversation]);
@@ -155,7 +154,6 @@ export default function MessagesPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Socket.io real-time listeners — stable, only depends on socket and user
   useEffect(() => {
     if (!socket || !user) return;
 
@@ -168,7 +166,6 @@ export default function MessagesPage() {
     }) => {
       const currentConv = selectedConversationRef.current;
 
-      // Add message to chat if it's from the currently selected conversation
       if (currentConv && data.senderId === currentConv.user._id) {
         const newMsg: Message = {
           _id: `temp-${Date.now()}`,
@@ -187,12 +184,9 @@ export default function MessagesPage() {
           read: false,
         };
         setMessages((prev) => [...prev, newMsg]);
-
-        // Mark as read via API
         fetch(`/api/chat/${data.senderId}`);
       }
 
-      // Always update conversation list
       updateConversationLastMessage(
         data.senderId,
         data.content,
@@ -270,13 +264,11 @@ export default function MessagesPage() {
         return c;
       });
 
-      // Move conversation to top
       const idx = updated.findIndex((c) => c.user._id === userId);
       if (idx > 0) {
         const [moved] = updated.splice(idx, 1);
         updated.unshift(moved);
       } else if (idx === -1 && !isOwn) {
-        // New conversation — refetch
         fetchConversations();
       }
 
@@ -313,14 +305,12 @@ export default function MessagesPage() {
 
     const unreadDelta = conversation.unreadCount;
 
-    // Reset unread count locally
     setConversations((prev) =>
       prev.map((c) =>
         c._id === conversation._id ? { ...c, unreadCount: 0 } : c,
       ),
     );
 
-    // Notify badge hook to update
     if (unreadDelta > 0 && socket) {
       socket.emit("message:read", { unreadDelta });
     }
@@ -338,7 +328,6 @@ export default function MessagesPage() {
     setNewMessage("");
     setSending(true);
 
-    // Stop typing
     if (socket && selectedConversation) {
       socket.emit("typing:stop", { receiverId: selectedConversation.user._id });
     }
@@ -357,7 +346,6 @@ export default function MessagesPage() {
       if (response.ok) {
         setMessages((prev) => [...prev, data.message]);
 
-        // Emit via socket for real-time
         if (socket) {
           socket.emit("message:send", {
             receiverId: selectedConversation.user._id,
@@ -365,7 +353,6 @@ export default function MessagesPage() {
           });
         }
 
-        // Update conversation
         updateConversationLastMessage(
           selectedConversation.user._id,
           content,
@@ -375,7 +362,7 @@ export default function MessagesPage() {
       }
     } catch (error) {
       console.error("Error sending message:", error);
-      setNewMessage(content); // Restore on error
+      setNewMessage(content);
     } finally {
       setSending(false);
     }
@@ -432,20 +419,18 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="h-[calc(100%-2rem)] sm:h-[calc(100%-3rem)] overflow-hidden pb-safe">
+    <div className="h-[calc(100%-5px)] sm:h-[calc(100%-5px)] overflow-hidden ">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="h-full flex sm:rounded-2xl overflow-hidden border border-white/[0.06] bg-[#0a0a0a]">
-        {/* ═══ CHAT AREA (LEFT in RTL) ═══ */}
         <div
           className={`flex-1 flex flex-col bg-[#0a0a0a] min-w-0 overflow-hidden ${
             mobileShowChat ? "flex" : "hidden sm:flex"
           }`}>
           {selectedConversation ? (
             <>
-              {/* Chat Header */}
               <div className="h-14 sm:h-16 border-b border-white/[0.06] flex items-center gap-2 sm:gap-3 px-3 sm:px-4 bg-[#111111]/30 backdrop-blur-sm flex-shrink-0">
                 <button
                   onClick={handleBackToList}
@@ -507,13 +492,11 @@ export default function MessagesPage() {
                   </button>
                 </div>
 
-                {/* Mobile: simple more button */}
                 <button className="sm:hidden p-2 rounded-lg text-gray-500 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] transition-colors">
                   <MoreVertical className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Messages */}
               <ScrollArea className="flex-1 min-h-0 overflow-hidden p-3 sm:p-6">
                 <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6">
                   {messageGroups.map((group) => (
@@ -606,7 +589,6 @@ export default function MessagesPage() {
                     </div>
                   ))}
 
-                  {/* Typing indicator */}
                   {isOtherTyping && (
                     <motion.div
                       initial={{ opacity: 0, y: 5 }}
@@ -637,7 +619,6 @@ export default function MessagesPage() {
                 </div>
               </ScrollArea>
 
-              {/* Input area */}
               <div className="p-3 sm:p-4 border-t border-white/[0.06] bg-[#111111]/20 backdrop-blur-sm flex-shrink-0">
                 <form
                   onSubmit={handleSendMessage}
@@ -702,18 +683,15 @@ export default function MessagesPage() {
           )}
         </div>
 
-        {/* ═══ SIDEBAR — Conversations (RIGHT in RTL) ═══ */}
         <div
           className={`w-full sm:w-80 lg:w-[340px] border-white/[0.06] bg-[#111111]/50 backdrop-blur-sm flex flex-col flex-shrink-0 sm:border-r ${
             mobileShowChat ? "hidden sm:flex" : "flex"
           }`}>
-          {/* Header */}
           <div className="p-3 sm:p-4 pb-2 sm:pb-3">
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <h1 className="text-lg font-bold text-white">پیام‌ها</h1>
             </div>
 
-            {/* Tabs */}
             <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
               <button
                 onClick={() => setActiveTab("messages")}
@@ -740,7 +718,6 @@ export default function MessagesPage() {
 
           {activeTab === "messages" ? (
             <>
-              {/* Search */}
               <div className="px-4 pb-3">
                 <div className="relative">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
@@ -753,7 +730,6 @@ export default function MessagesPage() {
                 </div>
               </div>
 
-              {/* Conversations list */}
               <ScrollArea className="flex-1 min-h-0 overflow-hidden">
                 {filteredConversations.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 px-4">
