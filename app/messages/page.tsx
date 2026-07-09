@@ -14,6 +14,7 @@ import {
   Phone,
   Video,
   ArrowRight,
+  ArrowLeft,
   Inbox,
   CheckCheck,
   Wifi,
@@ -690,6 +691,11 @@ export default function MessagesPage() {
           <div className="p-3 sm:p-4 pb-2 sm:pb-3">
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <h1 className="text-lg font-bold text-white">پیام‌ها</h1>
+              <button
+                onClick={() => router.back()}
+                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] active:bg-white/[0.1] transition-colors">
+                <ArrowLeft className="w-5 h-5" />
+              </button>
             </div>
 
             <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
