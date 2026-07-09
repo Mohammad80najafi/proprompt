@@ -27,6 +27,7 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import CommentsSection from '@/components/common/CommentsSection';
+import ForkModal from '@/components/prompts/ForkModal';
 
 interface PromptData {
   _id: string;
@@ -82,6 +83,7 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
   const [editVersionType, setEditVersionType] = useState<'major' | 'minor' | 'patch'>('patch');
   const [saving, setSaving] = useState(false);
   const editFileInputRef = useRef<HTMLInputElement>(null);
+  const [forkModalOpen, setForkModalOpen] = useState(false);
 
   useEffect(() => {
     const fetchPrompt = async () => {
@@ -154,24 +156,33 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
     }
   };
 
-  const handleFork = async () => {
+  const handleFork = () => {
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
       return;
     }
-    try {
-      const response = await fetch(`/api/prompts/${prompt?._id}/fork`, {
-        method: 'POST',
-      });
-      const data = await response.json();
-      if (response.ok) {
-        router.push(`/prompt/${data.forkedPromptId}`);
-      } else {
-        alert(data.error || 'خطا در فورک پرامپت');
-      }
-    } catch (error) {
-      console.error('Fork error:', error);
+    setForkModalOpen(true);
+  };
+
+  const handleSubmitChangeRequest = async (data: {
+    newTitle: string;
+    newDescription: string;
+    newContent: string;
+  }) => {
+    if (!prompt) throw new Error('پرامپت یافت نشد');
+
+    const response = await fetch(`/api/prompts/${prompt._id}/change-requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || 'خطا در ارسال درخواست تغییرات');
     }
+
+    alert('درخواست تغییرات شما با موفقیت ارسال شد');
   };
 
   const handleCopy = () => {
@@ -678,6 +689,16 @@ export default function PromptDetailPage({ params }: { params: Promise<{ id: str
             </div>
           </motion.div>
         </div>
+      )}
+
+      {/* Fork Modal */}
+      {prompt && (
+        <ForkModal
+          isOpen={forkModalOpen}
+          onClose={() => setForkModalOpen(false)}
+          prompt={prompt}
+          onSubmit={handleSubmitChangeRequest}
+        />
       )}
     </div>
   );

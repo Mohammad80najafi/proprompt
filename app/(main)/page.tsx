@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import {
@@ -121,38 +121,50 @@ export default function HomePage() {
   const [categoryCounts, setCategoryCounts] = useState<CategoryCount[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchData = useCallback(async () => {
+    try {
+      const [trendingRes, newestRes, statsRes] = await Promise.all([
+        fetch('/api/prompts?sort=trending&limit=12'),
+        fetch('/api/prompts?sort=newest&limit=12'),
+        fetch('/api/stats'),
+      ]);
+      const [trendingData, newestData, statsData] = await Promise.all([
+        trendingRes.json(),
+        newestRes.json(),
+        statsRes.json(),
+      ]);
+      setTrendingPrompts(trendingData.prompts || []);
+      setNewestPrompts(newestData.prompts || []);
+      if (statsData.stats) {
+        setPlatformStats(statsData.stats);
+        const counts = categoryMetadata.map((cat) => ({
+          ...cat,
+          count: statsData.categories[cat.id] || 0,
+        }));
+        setCategoryCounts(counts);
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [trendingRes, newestRes, statsRes] = await Promise.all([
-          fetch('/api/prompts?sort=trending&limit=12'),
-          fetch('/api/prompts?sort=newest&limit=12'),
-          fetch('/api/stats'),
-        ]);
-        const [trendingData, newestData, statsData] = await Promise.all([
-          trendingRes.json(),
-          newestRes.json(),
-          statsRes.json(),
-        ]);
-        setTrendingPrompts(trendingData.prompts || []);
-        setNewestPrompts(newestData.prompts || []);
-        if (statsData.stats) {
-          setPlatformStats(statsData.stats);
-          const counts = categoryMetadata.map((cat) => ({
-            ...cat,
-            count: statsData.categories[cat.id] || 0,
-          }));
-          setCategoryCounts(counts);
-        }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      } finally {
-        setLoading(false);
+    fetchData();
+  }, [fetchData]);
+
+  // Refresh data when page becomes visible (e.g., after navigating back)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchData();
       }
     };
 
-    fetchData();
-  }, []);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [fetchData]);
 
   if (authLoading) {
     return (
@@ -713,7 +725,7 @@ function Dashboard({
   newestPrompts,
   loading,
 }: DashboardProps) {
-  const [tab, setTab] = useState<'newest' | 'trending'>('trending');
+  const [tab, setTab] = useState<'newest' | 'trending'>('newest');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const rankLabels: Record<string, string> = {

@@ -3,13 +3,14 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { MessageSquare, Send, Search, ArrowLeft } from 'lucide-react';
+import { MessageSquare, Send, Search, ArrowLeft, GitFork } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/contexts/AuthContext';
+import ChangeRequestsPanel from '@/components/common/ChangeRequestsPanel';
 
 interface Conversation {
   _id: string;
@@ -53,6 +54,7 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<'messages' | 'change-requests'>('messages');
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -141,61 +143,93 @@ export default function MessagesPage() {
         className="h-full flex"
       >
         <div className="w-80 border-l border-[#1a1a1a] bg-[#111111] flex flex-col">
-          <div className="p-4 border-b border-[#1a1a1a]">
-            <div className="flex items-center gap-3 mb-4">
-              <MessageSquare className="w-5 h-5 text-[#6366f1]" />
-              <h1 className="text-lg font-bold text-white">پیام‌ها</h1>
-            </div>
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-              <Input
-                placeholder="جستجوی کاربر..."
-                className="pr-10 bg-[#1a1a1a] border-[#222222] text-white text-sm"
-              />
-            </div>
+          {/* Tabs */}
+          <div className="flex border-b border-[#1a1a1a]">
+            <button
+              onClick={() => setActiveTab('messages')}
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
+                activeTab === 'messages'
+                  ? 'text-[#6366f1] border-b-2 border-[#6366f1]'
+                  : 'text-gray-500 hover:text-gray-300'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              پیام‌ها
+            </button>
+            <button
+              onClick={() => setActiveTab('change-requests')}
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
+                activeTab === 'change-requests'
+                  ? 'text-[#6366f1] border-b-2 border-[#6366f1]'
+                  : 'text-gray-500 hover:text-gray-300'
+              }`}
+            >
+              <GitFork className="w-4 h-4" />
+              درخواست تغییرات
+            </button>
           </div>
 
-          <ScrollArea className="flex-1">
-            {conversations.length === 0 ? (
-              <div className="p-4 text-center text-gray-500 text-sm">
-                هنوز مکالمه‌ای ندارید
+          {activeTab === 'messages' ? (
+            <>
+              <div className="p-4 border-b border-[#1a1a1a]">
+                <div className="relative">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                  <Input
+                    placeholder="جستجوی کاربر..."
+                    className="pr-10 bg-[#1a1a1a] border-[#222222] text-white text-sm"
+                  />
+                </div>
               </div>
-            ) : (
-              <div className="p-2">
-                {conversations.map((conversation) => (
-                  <button
-                    key={conversation._id}
-                    onClick={() => handleSelectConversation(conversation)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-lg transition-colors ${
-                      selectedConversation?._id === conversation._id
-                        ? 'bg-[#6366f1]/10'
-                        : 'hover:bg-[#1a1a1a]'
-                    }`}
-                  >
-                    <Avatar className="w-10 h-10">
-                      <AvatarImage src={conversation.user.avatar} />
-                      <AvatarFallback className="bg-[#6366f1] text-white">
-                        {conversation.user.username[0].toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0 text-right">
-                      <p className="text-sm font-medium text-white truncate">
-                        {conversation.user.username}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">
-                        {conversation.lastMessage.content}
-                      </p>
-                    </div>
-                    {conversation.unreadCount > 0 && (
-                      <span className="w-5 h-5 rounded-full bg-[#6366f1] text-white text-xs flex items-center justify-center">
-                        {conversation.unreadCount}
-                      </span>
-                    )}
-                  </button>
-                ))}
+
+              <ScrollArea className="flex-1">
+                {conversations.length === 0 ? (
+                  <div className="p-4 text-center text-gray-500 text-sm">
+                    هنوز مکالمه‌ای ندارید
+                  </div>
+                ) : (
+                  <div className="p-2">
+                    {conversations.map((conversation) => (
+                      <button
+                        key={conversation._id}
+                        onClick={() => handleSelectConversation(conversation)}
+                        className={`w-full flex items-center gap-3 p-3 rounded-lg transition-colors ${
+                          selectedConversation?._id === conversation._id
+                            ? 'bg-[#6366f1]/10'
+                            : 'hover:bg-[#1a1a1a]'
+                        }`}
+                      >
+                        <Avatar className="w-10 h-10">
+                          <AvatarImage src={conversation.user.avatar} />
+                          <AvatarFallback className="bg-[#6366f1] text-white">
+                            {conversation.user.username[0].toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0 text-right">
+                          <p className="text-sm font-medium text-white truncate">
+                            {conversation.user.username}
+                          </p>
+                          <p className="text-xs text-gray-500 truncate">
+                            {conversation.lastMessage.content}
+                          </p>
+                        </div>
+                        {conversation.unreadCount > 0 && (
+                          <span className="w-5 h-5 rounded-full bg-[#6366f1] text-white text-xs flex items-center justify-center">
+                            {conversation.unreadCount}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </>
+          ) : (
+            <ScrollArea className="flex-1">
+              <div className="p-4">
+                <ChangeRequestsPanel isOwner={true} />
               </div>
-            )}
-          </ScrollArea>
+            </ScrollArea>
+          )}
         </div>
 
         <div className="flex-1 flex flex-col bg-[#0a0a0a]">
