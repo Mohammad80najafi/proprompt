@@ -17,8 +17,10 @@ const MessageSchema = new Schema<MessageDocument>(
     },
     content: {
       type: String,
-      required: true,
       maxlength: 2000,
+    },
+    image: {
+      type: String,
     },
     read: {
       type: Boolean,

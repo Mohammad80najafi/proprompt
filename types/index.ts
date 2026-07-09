@@ -91,7 +91,8 @@ export interface IMessage {
   _id: ObjectId;
   senderId: ObjectId;
   receiverId: ObjectId;
-  content: string;
+  content?: string;
+  image?: string;
   read: boolean;
   createdAt: Date;
 }

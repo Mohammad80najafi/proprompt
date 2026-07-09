@@ -2,13 +2,13 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import EmojiPicker from "emoji-picker-react";
 import {
   MessageSquare,
   Send,
   Search,
   GitFork,
-  Paperclip,
   Smile,
   MoreVertical,
   Phone,
@@ -20,6 +20,8 @@ import {
   Wifi,
   WifiOff,
   Loader2,
+  Image as ImageIcon,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +39,8 @@ interface Conversation {
     avatar: string;
   };
   lastMessage: {
-    content: string;
+    content?: string;
+    image?: string;
     createdAt: string;
     senderId: string;
   };
@@ -56,7 +59,8 @@ interface Message {
     username: string;
     avatar: string;
   };
-  content: string;
+  content?: string;
+  image?: string;
   createdAt: string;
   read: boolean;
 }
@@ -134,10 +138,25 @@ export default function MessagesPage() {
   const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const selectedConversationRef = useRef<Conversation | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     selectedConversationRef.current = selectedConversation;
   }, [selectedConversation]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
+        setShowEmojiPicker(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -323,10 +342,13 @@ export default function MessagesPage() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !selectedConversation || sending) return;
+    if ((!newMessage.trim() && !selectedImage) || !selectedConversation || sending) return;
 
     const content = newMessage.trim();
+    const imageToSend = selectedImage;
     setNewMessage("");
+    setSelectedImage(null);
+    setImagePreview(null);
     setSending(true);
 
     if (socket && selectedConversation) {
@@ -334,38 +356,78 @@ export default function MessagesPage() {
     }
 
     try {
+      const formData = new FormData();
+      formData.append("receiverId", selectedConversation.user._id);
+      if (content) formData.append("content", content);
+      if (imageToSend) formData.append("image", imageToSend);
+
+      console.log("Sending message:", { content, hasImage: !!imageToSend });
+
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          receiverId: selectedConversation.user._id,
-          content,
-        }),
+        body: formData,
       });
 
       const data = await response.json();
-      if (response.ok) {
-        setMessages((prev) => [...prev, data.message]);
-
-        if (socket) {
-          socket.emit("message:send", {
-            receiverId: selectedConversation.user._id,
-            content,
-          });
+      if (!response.ok) {
+        console.error("API error:", data.error);
+        setNewMessage(content);
+        if (imageToSend) {
+          setSelectedImage(imageToSend);
+          setImagePreview(URL.createObjectURL(imageToSend));
         }
-
-        updateConversationLastMessage(
-          selectedConversation.user._id,
-          content,
-          data.message.createdAt,
-          true,
-        );
+        return;
       }
+
+      setMessages((prev) => [...prev, data.message]);
+
+      if (socket) {
+        socket.emit("message:send", {
+          receiverId: selectedConversation.user._id,
+          content: content || (imageToSend ? "[Image]" : ""),
+        });
+      }
+
+      updateConversationLastMessage(
+        selectedConversation.user._id,
+        content || (imageToSend ? "[Image]" : ""),
+        data.message.createdAt,
+        true,
+      );
     } catch (error) {
       console.error("Error sending message:", error);
       setNewMessage(content);
+      if (imageToSend) {
+        setSelectedImage(imageToSend);
+        setImagePreview(URL.createObjectURL(imageToSend));
+      }
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleEmojiClick = (emojiObject: { emoji: string }) => {
+    setNewMessage((prev) => prev + emojiObject.emoji);
+    setShowEmojiPicker(false);
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith("image/")) {
+      setSelectedImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
@@ -397,7 +459,7 @@ export default function MessagesPage() {
   const filteredConversations = conversations.filter(
     (c) =>
       c.user.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.lastMessage.content.toLowerCase().includes(searchQuery.toLowerCase()),
+      c.lastMessage.content?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const messageGroups = groupMessagesByDate(messages);
@@ -556,16 +618,27 @@ export default function MessagesPage() {
                                 )}
 
                                 <div>
-                                  <div
-                                    className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl ${
-                                      isOwn
-                                        ? "bg-[#6366f1] text-white rounded-br-md"
-                                        : "bg-white/[0.06] text-gray-200 rounded-bl-md border border-white/[0.04]"
-                                    }`}>
-                                    <p className="text-[13px] leading-relaxed whitespace-pre-wrap">
-                                      {message.content}
-                                    </p>
-                                  </div>
+                                  {message.image && (
+                                    <div className={`mb-1 ${isOwn ? "rounded-2xl rounded-br-md overflow-hidden" : "rounded-2xl rounded-bl-md overflow-hidden border border-white/[0.04]"}`}>
+                                      <img
+                                        src={message.image}
+                                        alt="Shared image"
+                                        className="max-w-full max-h-64 object-cover"
+                                      />
+                                    </div>
+                                  )}
+                                  {message.content && (
+                                    <div
+                                      className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl ${
+                                        isOwn
+                                          ? "bg-[#6366f1] text-white rounded-br-md"
+                                          : "bg-white/[0.06] text-gray-200 rounded-bl-md border border-white/[0.04]"
+                                      }`}>
+                                      <p className="text-[13px] leading-relaxed whitespace-pre-wrap">
+                                        {message.content}
+                                      </p>
+                                    </div>
+                                  )}
                                   {isLast && (
                                     <div
                                       className={`flex items-center gap-1.5 mt-1 ${
@@ -621,14 +694,68 @@ export default function MessagesPage() {
               </ScrollArea>
 
               <div className="p-3 sm:p-4 border-t border-white/[0.06] bg-[#111111]/20 backdrop-blur-sm flex-shrink-0">
+                {/* Image Preview */}
+                <AnimatePresence>
+                  {imagePreview && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mb-3 max-w-3xl mx-auto">
+                      <div className="relative inline-block">
+                        <img
+                          src={imagePreview}
+                          alt="Preview"
+                          className="max-h-32 rounded-xl border border-white/[0.06]"
+                        />
+                        <button
+                          type="button"
+                          onClick={removeImage}
+                          className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Emoji Picker */}
+                <AnimatePresence>
+                  {showEmojiPicker && (
+                    <motion.div
+                      ref={emojiPickerRef}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="mb-3 max-w-3xl mx-auto">
+                      <EmojiPicker
+                        onEmojiClick={handleEmojiClick}
+                        width="100%"
+                        height={350}
+                        theme={"dark" as any}
+                        lazyLoadEmojis
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 <form
                   onSubmit={handleSendMessage}
                   className="max-w-3xl mx-auto flex items-end gap-2 sm:gap-3">
+                  {/* Image Upload Button */}
                   <button
                     type="button"
-                    className="hidden sm:block p-2.5 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors flex-shrink-0">
-                    <Paperclip className="w-5 h-5" />
+                    onClick={() => fileInputRef.current?.click()}
+                    className="p-2.5 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors flex-shrink-0">
+                    <ImageIcon className="w-5 h-5" />
                   </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageSelect}
+                    className="hidden"
+                  />
 
                   <div className="flex-1 relative">
                     <Input
@@ -640,16 +767,17 @@ export default function MessagesPage() {
                     />
                     <button
                       type="button"
-                      className="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-300 transition-colors">
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      className={`absolute left-3 top-1/2 -translate-y-1/2 p-1 transition-colors ${showEmojiPicker ? "text-[#6366f1]" : "text-gray-500 hover:text-gray-300"}`}>
                       <Smile className="w-4 h-4" />
                     </button>
                   </div>
 
                   <Button
                     type="submit"
-                    disabled={!newMessage.trim() || sending}
+                    disabled={(!newMessage.trim() && !selectedImage) || sending}
                     className={`p-2.5 sm:p-2.5 rounded-xl sm:rounded-xl flex-shrink-0 transition-all duration-200 ${
-                      newMessage.trim()
+                      newMessage.trim() || selectedImage
                         ? "bg-[#6366f1] hover:bg-[#5558e6] text-white shadow-lg shadow-[#6366f1]/20"
                         : "bg-white/[0.04] text-gray-600"
                     }`}>
@@ -807,6 +935,12 @@ export default function MessagesPage() {
                                 {conversation.lastMessage.senderId ===
                                   user?.id && (
                                   <span className="text-gray-600">شما: </span>
+                                )}
+                                {conversation.lastMessage.image && !conversation.lastMessage.content && (
+                                  <span className="flex items-center gap-1">
+                                    <ImageIcon className="w-3 h-3 inline" />
+                                    عکس
+                                  </span>
                                 )}
                                 {conversation.lastMessage.content}
                               </p>

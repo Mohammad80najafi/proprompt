@@ -4,6 +4,8 @@ import { connectDB } from '@/lib/mongodb';
 import Message from '@/models/Message';
 import User from '@/models/User';
 import { getUserFromToken } from '@/lib/jwt';
+import { writeFile, mkdir } from 'fs/promises';
+import path from 'path';
 
 export async function GET() {
   try {
@@ -78,6 +80,7 @@ export async function GET() {
           },
           lastMessage: {
             content: 1,
+            image: 1,
             createdAt: 1,
             senderId: 1,
           },
@@ -111,9 +114,12 @@ export async function POST(request: Request) {
 
     await connectDB();
 
-    const { receiverId, content } = await request.json();
+    const formData = await request.formData();
+    const receiverId = formData.get('receiverId') as string;
+    const content = (formData.get('content') as string) || '';
+    const imageFile = formData.get('image') as File | null;
 
-    if (!receiverId || !content) {
+    if (!receiverId || (!content && !imageFile)) {
       return NextResponse.json(
         { error: 'اطلاعات ناقص است' },
         { status: 400 }
@@ -128,10 +134,31 @@ export async function POST(request: Request) {
       );
     }
 
+    let imagePath: string | undefined;
+
+    if (imageFile) {
+      console.log('Received image:', imageFile.name, imageFile.type, imageFile.size);
+      const bytes = await imageFile.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
+      await mkdir(uploadsDir, { recursive: true });
+
+      const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E9)}`;
+      const ext = imageFile.name.split('.').pop() || 'jpg';
+      const filename = `${uniqueSuffix}.${ext}`;
+      const filepath = path.join(uploadsDir, filename);
+
+      await writeFile(filepath, buffer);
+      imagePath = `/uploads/${filename}`;
+      console.log('Image saved to:', imagePath);
+    }
+
     const message = await Message.create({
       senderId: user.userId,
       receiverId,
-      content,
+      content: content || undefined,
+      image: imagePath || undefined,
     });
 
     const populatedMessage = await Message.findById(message._id)
