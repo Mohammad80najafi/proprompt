@@ -35,6 +35,9 @@ export default function FloatingNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
+  // Hide FAB on messages page — sidebar already provides navigation
+  const hideOnMessages = pathname.startsWith('/messages');
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -49,29 +52,31 @@ export default function FloatingNav() {
 
   return (
     <>
-      {/* Backdrop */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90]"
-          />
-        )}
-      </AnimatePresence>
+      {hideOnMessages ? null : (
+        <>
+          {/* Backdrop */}
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsOpen(false)}
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90]"
+              />
+            )}
+          </AnimatePresence>
 
-      {/* Navigation Panel */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-24 left-4 z-[95] w-72 bg-[#111111] border border-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden"
-          >
+          {/* Navigation Panel */}
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.8, y: 20 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                className="fixed bottom-24 left-4 z-[95] w-72 bg-[#111111] border border-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden"
+              >
             {/* Search */}
             <div className="p-4 border-b border-[#1a1a1a]">
               <form onSubmit={handleSearch}>
@@ -209,6 +214,8 @@ export default function FloatingNav() {
           {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </motion.div>
       </motion.button>
+        </>
+      )}
     </>
   );
 }
