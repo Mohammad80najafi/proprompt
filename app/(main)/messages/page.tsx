@@ -393,7 +393,7 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="h-full">
+    <div className="h-[calc(100%-2rem)] sm:h-[calc(100%-3rem)] overflow-hidden">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -402,7 +402,7 @@ export default function MessagesPage() {
       >
         {/* ═══ CHAT AREA (LEFT in RTL) ═══ */}
         <div
-          className={`flex-1 flex flex-col bg-[#0a0a0a] min-w-0 ${
+          className={`flex-1 flex flex-col bg-[#0a0a0a] min-w-0 overflow-hidden ${
             mobileShowChat ? 'flex' : 'hidden sm:flex'
           }`}
         >
